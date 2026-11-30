@@ -1,0 +1,17 @@
+{
+  "services/rut260_hello": {
+    "description": "RUT260 Hello example app",
+    "read": {
+      "api": [
+        "/rut260_hello_f/*",
+        "/rut260_hello_c/*"
+      ]
+    },
+    "write": {
+      "api": [
+        "/rut260_hello_f/*",
+        "/rut260_hello_c/*"
+      ]
+    }
+  }
+}

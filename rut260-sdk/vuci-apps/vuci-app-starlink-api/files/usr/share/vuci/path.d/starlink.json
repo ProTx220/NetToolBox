@@ -1,0 +1,4 @@
+[
+    { "/starlink/{service_group}/{?sid}": "services/starlink" },
+    { "/starlink_c/{service_group}/{?sid}": "services/starlink_config" }
+]

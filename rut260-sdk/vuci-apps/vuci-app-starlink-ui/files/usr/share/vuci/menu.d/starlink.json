@@ -1,0 +1,8 @@
+{
+  "services/starlink": {
+    "title": "Starlink",
+    "index": 880,
+    "view": "services/Starlink",
+    "acls": ["services/starlink"]
+  }
+}

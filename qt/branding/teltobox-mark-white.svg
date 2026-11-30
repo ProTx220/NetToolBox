@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>TeltoBox</title>
+  <path fill="#FFFFFF" fill-rule="evenodd" d="M64 16h128a48 48 0 0 1 48 48v128a48 48 0 0 1-48 48H64a48 48 0 0 1-48-48V64a48 48 0 0 1 48-48Z
+    M60 66h136v62l-10 10h-30v52h-56v-52H70l-10-10Z"/>
+</svg>

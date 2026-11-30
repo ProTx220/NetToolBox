@@ -1,0 +1,8 @@
+{
+  "services/@PKG_ID@": {
+    "title": "@PKG@",
+    "index": 910,
+    "view": "services/@PKG_ID@",
+    "acls": ["services/@PKG_ID@"]
+  }
+}

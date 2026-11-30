@@ -1,0 +1,582 @@
+#!/usr/bin/env bash
+# rsdk - RUT260 (Teltonika RutOS, RUT2M family) package development kit.
+#
+# Wraps Teltonika's GPL build tree: fetches and verifies it, keeps the SDK's own
+# packages in sync with it, builds .ipk / Package Manager archives and deploys
+# them to a router over SSH.  Run "./rsdk help" for the command list.
+
+set -Eeuo pipefail
+
+RSDK_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+RSDK_VERSION="1.0.0"
+
+# --------------------------------------------------------------------------- #
+# configuration                                                               #
+# --------------------------------------------------------------------------- #
+# shellcheck source=sdk.conf
+. "$RSDK_ROOT/sdk.conf"
+# shellcheck disable=SC1091
+[ -f "$RSDK_ROOT/sdk.local.conf" ] && . "$RSDK_ROOT/sdk.local.conf"
+
+# RSDK_<NAME> environment variables win over both files.
+for _v in GPL_FAMILY GPL_VERSION GPL_BRANCH GPL_MD5 GPL_URL WORK_DIR BACKEND JOBS \
+	ROUTER_HOST ROUTER_USER ROUTER_SSH_PORT; do
+	_e="RSDK_${_v}"
+	[ -n "${!_e:-}" ] && printf -v "$_v" '%s' "${!_e}"
+done
+unset _v _e
+
+JOBS="${JOBS:-$(nproc 2>/dev/null || echo 2)}"
+
+# WSL distros often log in as root. GNU tar/coreutils refuse to configure as
+# root unless told otherwise; building as a normal user is still preferred.
+if [ "$(id -u)" -eq 0 ]; then
+	export FORCE_UNSAFE_CONFIGURE=1
+fi
+ARCH_PACKAGES="mipsel_24kc"
+GPL_NAME="${GPL_FAMILY}_R_GPL_${GPL_VERSION}"
+TREE="$WORK_DIR/$GPL_NAME"
+DL_DIR="$WORK_DIR/dl"
+OUT_DIR="$RSDK_ROOT/out/$GPL_VERSION"
+PKG_SUBDIR="package/rut260-sdk"            # where SDK packages are copied in the tree
+VUCI_SUBDIR="package/feeds/vuci"           # VuCI apps must live next to api.mk/app.mk
+DOCKER_IMAGE="rutos-jammy:1.7"             # same tag as the GPL's scripts/dockerbuild
+
+# --------------------------------------------------------------------------- #
+# helpers                                                                     #
+# --------------------------------------------------------------------------- #
+if [ -t 1 ]; then
+	C_R=$'\e[31m' C_G=$'\e[32m' C_Y=$'\e[33m' C_B=$'\e[34m' C_0=$'\e[0m'
+else
+	C_R="" C_G="" C_Y="" C_B="" C_0=""
+fi
+info() { printf '%s==>%s %s\n' "$C_B" "$C_0" "$*"; }
+ok() { printf '%s ok%s %s\n' "$C_G" "$C_0" "$*"; }
+warn() { printf '%swarn%s %s\n' "$C_Y" "$C_0" "$*" >&2; }
+die() {
+	printf '%serror%s %s\n' "$C_R" "$C_0" "$*" >&2
+	exit 1
+}
+have() { command -v "$1" >/dev/null 2>&1; }
+
+need_tree() {
+	[ -f "$TREE/rules.mk" ] || die "GPL tree not found at $TREE - run: ./rsdk fetch"
+}
+
+# Run a shell command line inside the GPL tree, on the host or in Docker.
+in_tree() {
+	local cmd="$*"
+	need_tree
+	if [ "$BACKEND" = "docker" ]; then
+		docker_image
+		local tty=()
+		[ -t 0 ] && [ -t 1 ] && tty=(-t)
+		docker run --rm -i "${tty[@]}" --network host \
+			-u "$(id -u):$(id -g)" -e HOME="$HOME" -e "MAKEFLAGS=${MAKEFLAGS:-}" \
+			-e "FORCE_UNSAFE_CONFIGURE=${FORCE_UNSAFE_CONFIGURE:-}" \
+			-v /etc/passwd:/etc/passwd:ro -v /etc/group:/etc/group:ro \
+			-v "$HOME:$HOME" -v "$TREE:$TREE" -v "$RSDK_ROOT:$RSDK_ROOT" \
+			-w "$TREE" "$DOCKER_IMAGE" bash -c "$cmd"
+	else
+		(cd "$TREE" && bash -c "$cmd")
+	fi
+}
+
+docker_image() {
+	have docker || die "docker is not installed (BACKEND=docker)"
+	docker info >/dev/null 2>&1 || die "docker daemon is not reachable"
+	if [ -z "$(docker images -q "$DOCKER_IMAGE" 2>/dev/null)" ]; then
+		info "building docker image $DOCKER_IMAGE from $TREE/scripts/Dockerfile (once)"
+		docker build --build-arg "USERNAME=${USER:-$(id -un)}" -t "$DOCKER_IMAGE" "$TREE/scripts"
+	fi
+}
+
+# All SDK packages: "<dir> <kind>" lines; kind = pkg | vuci
+sdk_packages() {
+	local d
+	for d in "$RSDK_ROOT"/packages/*/; do
+		[ -f "$d/Makefile" ] && printf '%s pkg\n' "$(basename "$d")"
+	done
+	for d in "$RSDK_ROOT"/vuci-apps/*/; do
+		[ -f "$d/Makefile" ] && printf '%s vuci\n' "$(basename "$d")"
+	done
+	return 0
+}
+
+pkg_kind() {
+	local name=$1
+	[ -f "$RSDK_ROOT/packages/$name/Makefile" ] && { echo pkg; return; }
+	[ -f "$RSDK_ROOT/vuci-apps/$name/Makefile" ] && { echo vuci; return; }
+	echo tree   # a package that already exists in the GPL tree
+}
+
+# Expand a VuCI app base name (vuci-app-x) to its -api/-ui pair.
+expand_names() {
+	local n out=()
+	for n in "$@"; do
+		if [ ! -d "$RSDK_ROOT/vuci-apps/$n" ] && [ -d "$RSDK_ROOT/vuci-apps/$n-ui" ]; then
+			out+=("$n-api" "$n-ui")
+		else
+			out+=("$n")
+		fi
+	done
+	printf '%s\n' "${out[@]}"
+}
+
+set_config_m() {
+	local cfg="$TREE/.config" p
+	for p in "$@"; do
+		sed -i -e "/^CONFIG_PACKAGE_${p}=/d" -e "/^# CONFIG_PACKAGE_${p} is not set/d" "$cfg"
+		printf 'CONFIG_PACKAGE_%s=m\n' "$p" >>"$cfg"
+	done
+}
+
+latest_ipk() { # $1 = package name -> newest matching .ipk under bin/packages
+	find "$TREE/bin/packages" -path '*/pm_packages*' -prune -o -type f -name "${1}_*.ipk" -printf '%T@ %p\n' 2>/dev/null |
+		sort -nr | head -n1 | cut -d' ' -f2-
+}
+
+ssh_base() {
+	printf '%s\n' -p "$ROUTER_SSH_PORT" -o StrictHostKeyChecking=accept-new \
+		-o ConnectTimeout=10 "$ROUTER_USER@$ROUTER_HOST"
+}
+
+# --------------------------------------------------------------------------- #
+# commands                                                                    #
+# --------------------------------------------------------------------------- #
+cmd_help() {
+	cat <<EOF
+rsdk $RSDK_VERSION - RUT260 / RutOS ($GPL_FAMILY) package SDK
+
+Setup
+  doctor                 check the host (tools, filesystem, disk, node)
+  setup-host             install build dependencies (apt or dnf, uses sudo)
+  fetch [--force]        download + verify + unpack $GPL_NAME into WORK_DIR
+  prepare                feeds update/install + defconfig (first time, ~1-3 min)
+  toolchain              build host tools + cross toolchain only (~20-60 min)
+  world                  full firmware build like Teltonika's "make" (hours)
+
+Packages
+  list                   SDK packages (packages/, vuci-apps/)
+  new <type> <name>      scaffold a package; type = c | shell | lua | vuci
+  sync                   copy SDK packages into the tree, enable them as =m
+  build <pkg...> [-v]    sync + clean + compile -> out/$GPL_VERSION/*.ipk
+                         (a vuci-app-x name builds both -api and -ui)
+  pm <pkg...>            build Package Manager archives (<name>.tar.gz) for WebUI upload
+  make <args...>         run make in the GPL tree (e.g. ./rsdk make menuconfig)
+  env                    print exports for ad-hoc cross-compiling: eval "\$(./rsdk env)"
+
+Router
+  deploy <pkg|ipk...>    copy .ipk(s) to the router and opkg install them
+  remove <pkg...>        opkg remove on the router
+  ssh [cmd...]           ssh to the router (ROUTER_HOST=$ROUTER_HOST)
+  info                   print board/firmware/flash info from the router
+
+Configuration: sdk.conf, sdk.local.conf, or RSDK_* environment variables.
+  WORK_DIR=$WORK_DIR
+  BACKEND=$BACKEND  JOBS=$JOBS
+EOF
+}
+
+cmd_doctor() {
+	local bad=0 t
+	info "rsdk $RSDK_VERSION, GPL $GPL_NAME, backend $BACKEND"
+	[ "$(uname -s)" = "Linux" ] && ok "Linux $(uname -r)" || { warn "not Linux - use WSL or a VM"; bad=1; }
+	[ -f /etc/os-release ] && ok "$(. /etc/os-release && echo "$PRETTY_NAME")"
+	((BASH_VERSINFO[0] >= 4)) && ok "bash $BASH_VERSION" || { warn "bash >= 4 required"; bad=1; }
+
+	case "$WORK_DIR" in
+	/mnt/*) warn "WORK_DIR=$WORK_DIR is on a Windows drive - move it to the Linux filesystem (e.g. \$HOME)"; bad=1 ;;
+	esac
+	mkdir -p "$WORK_DIR"
+	t="$(mktemp -d "$WORK_DIR/.case.XXXX")"
+	touch "$t/a" "$t/A"
+	if [ "$(find "$t" -type f | wc -l)" -eq 2 ]; then ok "WORK_DIR is case-sensitive"; else
+		warn "WORK_DIR filesystem is case-insensitive - OpenWrt will not build there"; bad=1
+	fi
+	rm -rf "$t"
+	local free_gb
+	free_gb=$(df -Pk "$WORK_DIR" | awk 'NR==2 {print int($4/1048576)}')
+	((free_gb >= 20)) && ok "free disk ${free_gb} GB" || warn "free disk ${free_gb} GB (need ~20 GB for a full build, ~10 GB for toolchain+packages)"
+
+	if [ "$BACKEND" = "docker" ]; then
+		have docker && docker info >/dev/null 2>&1 && ok "docker daemon reachable" || { warn "docker not usable"; bad=1; }
+	else
+		for t in make gcc g++ git rsync jq curl tar gawk flex bison patch unzip wget perl python3 file fakeroot; do
+			have "$t" || { warn "missing: $t"; bad=1; }
+		done
+		perl -MXML::Parser -e1 2>/dev/null || { warn "missing perl XML::Parser (libxml-parser-perl / perl-XML-Parser)"; bad=1; }
+		if have node; then
+			local nv
+			nv=$(node -v | sed 's/^v//; s/\..*//')
+			((nv >= 20)) && ok "node $(node -v), npm $(npm -v 2>/dev/null)" || warn "node $(node -v) < 20 (needed only for VuCI UI packages)"
+		else
+			warn "node/npm not found (needed only for VuCI UI packages)"
+		fi
+	fi
+	[ -f "$TREE/rules.mk" ] && ok "GPL tree: $TREE" || warn "GPL tree not fetched yet (./rsdk fetch)"
+	[ -d "$TREE/staging_dir/toolchain-${ARCH_PACKAGES}_gcc-8.4.0_musl" ] && ok "toolchain built" || warn "toolchain not built yet (./rsdk toolchain)"
+	((bad == 0)) && ok "host looks good" || die "fix the warnings above (./rsdk setup-host may help)"
+}
+
+cmd_setup_host() {
+	[ -f /etc/os-release ] || die "unknown distribution"
+	# shellcheck disable=SC1091
+	. /etc/os-release
+	local sudo=""
+	[ "$(id -u)" -ne 0 ] && sudo="sudo"
+	case " ${ID:-} ${ID_LIKE:-} " in
+	*" ubuntu "* | *" debian "*)
+		local pkgs=(binutils binutils-gold bison build-essential bzip2 ca-certificates curl cmake
+			default-jdk device-tree-compiler devscripts ecj fakeroot file flex fuse g++ gawk gcc gcovr
+			gengetopt gettext git gnupg groff gperf help2man java-wrappers java-propose-classpath jq
+			libc6-dev libffi-dev libexpat-dev libncurses5-dev libncurses-dev libpcre3-dev libsqlite3-dev
+			libssl-dev libxml-parser-perl lz4 liblz4-dev libzstd-dev make ocaml ocaml-findlib ocaml-nox
+			patch pkg-config psmisc python-is-python3 python3.11 python3.11-dev python3-dev
+			python3-setuptools python3-yaml rsync ruby sharutils subversion swig u-boot-tools unzip
+			uuid-dev vim-common wget zip zlib1g-dev gcc-multilib g++-multilib libgnutls28-dev)
+		$sudo apt-get update
+		local avail=() p
+		for p in "${pkgs[@]}"; do
+			apt-cache show "$p" >/dev/null 2>&1 && avail+=("$p") || warn "not available here, skipped: $p"
+		done
+		$sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y "${avail[@]}"
+		;;
+	*" fedora "* | *" rhel "*)
+		warn "Fedora is not officially supported by Teltonika; Ubuntu 22.04 or BACKEND=docker is the safe choice"
+		$sudo dnf install -y --skip-unavailable \
+			@development-tools binutils bison gcc gcc-c++ make bzip2 ca-certificates curl cmake dtc file flex \
+			fuse gawk gettext git gnupg2 groff gperf help2man jq glibc-devel libffi-devel expat-devel \
+			ncurses-devel pcre-devel pcre2-devel sqlite-devel openssl-devel perl-XML-Parser perl-FindBin \
+			perl-IPC-Cmd perl-Thread-Queue perl-Time-Piece perl-English perl-File-Compare perl-File-Copy \
+			lz4 lz4-devel libzstd-devel ocaml ocaml-findlib patch pkgconf psmisc python3 python3-devel \
+			python3-setuptools python3-pyyaml rsync ruby sharutils subversion swig uboot-tools unzip \
+			libuuid-devel vim-common wget zip zlib-devel fakeroot which nodejs npm gnutls-devel \
+			glibc-static libstdc++-static
+		;;
+	*) die "unsupported distribution '$ID' - install the packages from docs/03-build-environment.md by hand" ;;
+	esac
+	if ! have node || (($(node -v | sed 's/^v//; s/\..*//') < 20)); then
+		warn "Node.js >= 20 is needed for VuCI UI packages; install it e.g. with https://github.com/tj/n"
+	fi
+	ok "host dependencies installed - run ./rsdk doctor"
+}
+
+cmd_fetch() {
+	local force=0
+	[ "${1:-}" = "--force" ] && force=1
+	if [ -f "$TREE/rules.mk" ] && ((force == 0)); then
+		ok "already unpacked: $TREE (use --force to re-extract)"
+		return
+	fi
+	mkdir -p "$DL_DIR"
+	local file="$DL_DIR/$GPL_NAME.tar.gz"
+	# Re-use a copy that is already lying in the SDK's vendor/ folder.
+	[ -f "$file" ] || [ ! -f "$RSDK_ROOT/vendor/$GPL_NAME.tar.gz" ] || cp "$RSDK_ROOT/vendor/$GPL_NAME.tar.gz" "$file"
+	if [ ! -f "$file" ]; then
+		info "downloading $GPL_URL"
+		curl -fL --retry 3 -o "$file.part" "$GPL_URL"
+		mv "$file.part" "$file"
+	fi
+	local sum
+	sum=$(md5sum "$file" | cut -d' ' -f1)
+	[ "$sum" = "$GPL_MD5" ] || die "MD5 mismatch for $file: got $sum, expected $GPL_MD5"
+	ok "md5 $sum"
+	((force)) && rm -rf "$TREE"
+	mkdir -p "$TREE"
+	info "unpacking into $TREE"
+	# The archive's top directory is rutos-ramips-rut2m-sdk/ - strip it.
+	tar -xzf "$file" -C "$TREE" --strip-components=1
+	[ -f "$TREE/ipk_packages.json" ] && cp -n "$TREE/ipk_packages.json" "$TREE/ipk_packages.json.orig"
+	ok "GPL tree ready: $TREE"
+	info "next: ./rsdk prepare"
+}
+
+cmd_prepare() {
+	need_tree
+	info "updating feeds (needs network: github.com/openwrt/*)"
+	in_tree "./scripts/feeds update -a && ./scripts/feeds install -a"
+	# Teltonika's kconfig no longer accepts the old '---help---' keyword; the
+	# pinned openwrt/packages commit still has it in a few Makefiles (ntfs-3g).
+	# Such packages would break 'make defconfig' for the whole tree - drop them.
+	local bad=() mk
+	while IFS= read -r mk; do
+		bad+=("$(basename "$(dirname "$mk")")")
+	done < <(grep -l -e '---help---' "$TREE"/feeds/*/*/*/Makefile "$TREE"/feeds/*/*/Makefile 2>/dev/null || true)
+	if ((${#bad[@]})); then
+		warn "uninstalling feed packages with Kconfig syntax this tree rejects: ${bad[*]}"
+		in_tree "./scripts/feeds uninstall ${bad[*]}"
+	fi
+	cmd_sync
+}
+
+cmd_sync() {
+	need_tree
+	local dst="$TREE/$PKG_SUBDIR" name kind names=()
+	mkdir -p "$dst"
+	while read -r name kind; do
+		case "$kind" in
+		pkg) rsync -a --delete --exclude pm.json "$RSDK_ROOT/packages/$name/" "$dst/$name/" ;;
+		vuci) rsync -a --delete --exclude pm.json "$RSDK_ROOT/vuci-apps/$name/" "$TREE/$VUCI_SUBDIR/$name/" ;;
+		esac
+		names+=("$name")
+	done < <(sdk_packages)
+
+	# Merge every pm.json fragment into ipk_packages.json (rebuilt from the
+	# pristine copy each time, so removed packages disappear again).
+	local orig="$TREE/ipk_packages.json.orig"
+	[ -f "$orig" ] || cp "$TREE/ipk_packages.json" "$orig"
+	local frags=()
+	mapfile -t frags < <(find "$RSDK_ROOT/packages" "$RSDK_ROOT/vuci-apps" -mindepth 2 -maxdepth 2 -name pm.json 2>/dev/null | sort)
+	if ((${#frags[@]})); then
+		jq -s 'reduce .[] as $x ({}; . * $x)' "$orig" "${frags[@]}" >"$TREE/ipk_packages.json.tmp"
+		mv "$TREE/ipk_packages.json.tmp" "$TREE/ipk_packages.json"
+	else
+		cp "$orig" "$TREE/ipk_packages.json"
+	fi
+
+	((${#names[@]})) && set_config_m "${names[@]}"
+	info "make defconfig"
+	in_tree "make defconfig >/dev/null"
+	local p miss=0
+	for p in "${names[@]}"; do
+		grep -q "^CONFIG_PACKAGE_${p}=m" "$TREE/.config" || { warn "$p is not selectable (missing dependency?) - check: ./rsdk make menuconfig"; miss=1; }
+	done
+	((miss)) || ok "synced ${#names[@]} package(s) into the tree"
+}
+
+cmd_toolchain() {
+	need_tree
+	info "building tools + toolchain with -j$JOBS (first run: 20-60 min)"
+	in_tree "make -j$JOBS tools/install && make -j$JOBS toolchain/install"
+	ok "toolchain ready"
+}
+
+cmd_world() {
+	need_tree
+	info "full build with -j$JOBS - firmware lands in bin/targets/ramips/*/tltFws"
+	in_tree "make -j$JOBS"
+}
+
+cmd_build() {
+	need_tree
+	local verbose="" args=() p
+	for p in "$@"; do
+		case "$p" in
+		-v | --verbose) verbose="V=s" ;;
+		*) args+=("$p") ;;
+		esac
+	done
+	((${#args[@]})) || die "usage: ./rsdk build <pkg...> [-v]"
+	mapfile -t args < <(expand_names "${args[@]}")
+	cmd_sync
+	mkdir -p "$OUT_DIR"
+	for p in "${args[@]}"; do
+		info "building $p"
+		if ! in_tree "make -j$JOBS package/$p/{clean,compile} $verbose"; then
+			die "$p failed - re-run with: ./rsdk make package/$p/compile -j1 V=s"
+		fi
+		local ipk
+		ipk=$(latest_ipk "$p")
+		[ -n "$ipk" ] || die "build of $p produced no .ipk"
+		cp -f "$ipk" "$OUT_DIR/"
+		ok "$(basename "$ipk")  ($(du -h "$ipk" | cut -f1))"
+	done
+	info "artifacts: $OUT_DIR"
+}
+
+cmd_pm() {
+	need_tree
+	(($#)) || die "usage: ./rsdk pm <pkg...>   (packages must have a pm.json and be built first)"
+	local list=() p
+	mapfile -t list < <(expand_names "$@")
+	# Only the main package of a VuCI app goes into the PM list (the -ui one).
+	local pm=()
+	for p in "${list[@]}"; do
+		jq -e --arg p "$p" 'has($p)' "$TREE/ipk_packages.json" >/dev/null || {
+			[[ $p == *-api ]] && continue
+			die "$p has no entry in ipk_packages.json - add a pm.json next to its Makefile"
+		}
+		pm+=("$p")
+	done
+	# make pm signs with $TOPDIR/key-build, which only a full firmware build
+	# creates. Generate a local usign key pair once (packages show up as
+	# "Unauthorized" on the router either way - only Teltonika's key is trusted).
+	if [ ! -s "$TREE/key-build" ]; then
+		info "generating local signing key $TREE/key-build"
+		in_tree '[ -x staging_dir/host/bin/usign ] || make package/system/usign/host/compile
+			staging_dir/host/bin/usign -G -s key-build -p key-build.pub -c "rut260-sdk local key"'
+	fi
+	info "make pm for: ${pm[*]}"
+	in_tree "make pm PKG_LIST='${pm[*]}' THIRD_PARTY_PKG_LIST=''"
+	mkdir -p "$OUT_DIR"
+	local zdir="$TREE/bin/packages/$ARCH_PACKAGES/zipped_packages" name
+	for p in "${pm[@]}"; do
+		name=$(jq -r --arg p "$p" '.[$p].name // $p' "$TREE/ipk_packages.json")
+		[ -f "$zdir/$name.tar.gz" ] || die "expected $zdir/$name.tar.gz"
+		cp -f "$zdir/$name.tar.gz" "$OUT_DIR/"
+		ok "$name.tar.gz -> upload in WebUI: System > Package Manager > Upload"
+	done
+}
+
+cmd_make() {
+	need_tree
+	local q=() a
+	for a in "$@"; do q+=("$(printf '%q' "$a")"); done
+	in_tree "make ${q[*]}"
+}
+
+cmd_env() {
+	need_tree
+	local tc="$TREE/staging_dir/toolchain-${ARCH_PACKAGES}_gcc-8.4.0_musl"
+	local tg="$TREE/staging_dir/target-${ARCH_PACKAGES}_musl"
+	[ -d "$tc/bin" ] || die "toolchain not built: ./rsdk toolchain"
+	local gcc prefix
+	gcc=$(find "$tc/bin" -maxdepth 1 -name '*-gcc' | head -n1)
+	prefix=$(basename "${gcc%gcc}")
+	cat <<EOF
+export STAGING_DIR='$TREE/staging_dir'
+export PATH='$tc/bin':"\$PATH"
+export CROSS_COMPILE='$prefix'
+export CC='${prefix}gcc' CXX='${prefix}g++' AR='${prefix}ar' STRIP='${prefix}strip'
+export CFLAGS='-Os -pipe -mno-branch-likely -mips32r2 -mtune=24kc -fno-caller-saves -fhonour-copts -I$tg/usr/include'
+export LDFLAGS='-L$tg/usr/lib -L$tg/lib'
+export PKG_CONFIG_PATH='$tg/usr/lib/pkgconfig'
+export PKG_CONFIG_SYSROOT_DIR='$tg'
+EOF
+}
+
+cmd_list() {
+	local name kind ver
+	printf '%-34s %-5s %s\n' PACKAGE KIND VERSION
+	while read -r name kind; do
+		local mk="$RSDK_ROOT/packages/$name/Makefile"
+		[ "$kind" = vuci ] && mk="$RSDK_ROOT/vuci-apps/$name/Makefile"
+		ver=$(sed -n 's/^PKG_VERSION:=//p' "$mk" | head -n1)
+		printf '%-34s %-5s %s\n' "$name" "$kind" "${ver:--}"
+	done < <(sdk_packages)
+}
+
+cmd_new() {
+	local type=${1:-} name=${2:-}
+	[ -n "$type" ] && [ -n "$name" ] || die "usage: ./rsdk new <c|shell|lua|vuci> <name>"
+	[[ $name =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "package name: lowercase letters, digits and '-' only"
+	local tpl="$RSDK_ROOT/templates/$type"
+	[ -d "$tpl" ] || die "unknown template '$type' (have: $(ls "$RSDK_ROOT/templates" | tr '\n' ' '))"
+	local id=${name//-/_}
+	if [ "$type" = vuci ]; then
+		local base=${name#vuci-app-}
+		local d
+		for d in api ui; do
+			local dest="$RSDK_ROOT/vuci-apps/vuci-app-$base-$d"
+			[ -e "$dest" ] && die "$dest already exists"
+			cp -r "$tpl/$d" "$dest"
+			render_tree "$dest" "$base" "${base//-/_}"
+		done
+		ok "created vuci-apps/vuci-app-$base-api and vuci-apps/vuci-app-$base-ui"
+		info "build with: ./rsdk build vuci-app-$base"
+	else
+		local dest="$RSDK_ROOT/packages/$name"
+		[ -e "$dest" ] && die "$dest already exists"
+		cp -r "$tpl" "$dest"
+		render_tree "$dest" "$name" "$id"
+		ok "created packages/$name"
+		info "build with: ./rsdk build $name"
+	fi
+}
+
+# Replace @PKG@ / @PKG_ID@ in file contents and names.
+render_tree() {
+	local dir=$1 name=$2 id=$3 f
+	while IFS= read -r -d '' f; do
+		sed -i -e "s/@PKG@/$name/g" -e "s/@PKG_ID@/$id/g" "$f"
+	done < <(find "$dir" -type f -print0)
+	while IFS= read -r -d '' f; do
+		local nf=${f//@PKG@/$name}
+		nf=${nf//@PKG_ID@/$id}
+		[ "$f" = "$nf" ] || mv "$f" "$nf"
+	done < <(find "$dir" -depth -name '*@PKG*' -print0)
+}
+
+cmd_deploy() {
+	(($#)) || die "usage: ./rsdk deploy <pkg|file.ipk...> [--host IP]"
+	local files=() a
+	while (($#)); do
+		a=$1
+		shift
+		case "$a" in
+		--host) ROUTER_HOST=$1; shift ;;
+		*.ipk) [ -f "$a" ] || die "no such file: $a"; files+=("$a") ;;
+		*)
+			local n f
+			while read -r n; do
+				f=$(find "$OUT_DIR" -maxdepth 1 -name "${n}_*.ipk" -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -n1 | cut -d' ' -f2-)
+				[ -n "$f" ] || die "no built .ipk for $n in $OUT_DIR - run ./rsdk build $n"
+				files+=("$f")
+			done < <(expand_names "$a")
+			;;
+		esac
+	done
+	local ssh_args=()
+	mapfile -t ssh_args < <(ssh_base)
+	local remote=() f
+	for f in "${files[@]}"; do
+		info "upload $(basename "$f") -> $ROUTER_HOST:/tmp/"
+		# dropbear has no sftp-server, so stream the file instead of scp.
+		ssh "${ssh_args[@]}" "cat > /tmp/$(basename "$f")" <"$f"
+		remote+=("/tmp/$(basename "$f")")
+	done
+	info "opkg install ${remote[*]}"
+	ssh "${ssh_args[@]}" "opkg install --force-reinstall ${remote[*]}; rc=\$?; rm -f ${remote[*]}; exit \$rc"
+	ok "installed on $ROUTER_HOST"
+}
+
+cmd_remove() {
+	(($#)) || die "usage: ./rsdk remove <pkg...>"
+	local ssh_args=() names=()
+	mapfile -t ssh_args < <(ssh_base)
+	mapfile -t names < <(expand_names "$@")
+	ssh "${ssh_args[@]}" "opkg remove ${names[*]}"
+}
+
+cmd_ssh() {
+	local ssh_args=()
+	mapfile -t ssh_args < <(ssh_base)
+	ssh "${ssh_args[@]}" "$@"
+}
+
+cmd_info() {
+	cmd_ssh 'ubus call system board; echo; cat /etc/version 2>/dev/null; echo;
+		df -h /overlay /tmp; echo; free; echo; uname -a;
+		opkg print-architecture'
+}
+
+# --------------------------------------------------------------------------- #
+main() {
+	local cmd=${1:-help}
+	(($#)) && shift
+	case "$cmd" in
+	help | -h | --help) cmd_help ;;
+	doctor) cmd_doctor ;;
+	setup-host) cmd_setup_host ;;
+	fetch) cmd_fetch "$@" ;;
+	prepare) cmd_prepare ;;
+	sync) cmd_sync ;;
+	toolchain) cmd_toolchain ;;
+	world) cmd_world ;;
+	build) cmd_build "$@" ;;
+	pm) cmd_pm "$@" ;;
+	make) cmd_make "$@" ;;
+	env) cmd_env ;;
+	list) cmd_list ;;
+	new) cmd_new "$@" ;;
+	deploy) cmd_deploy "$@" ;;
+	remove) cmd_remove "$@" ;;
+	ssh) cmd_ssh "$@" ;;
+	info) cmd_info ;;
+	version | --version) echo "rsdk $RSDK_VERSION ($GPL_NAME)" ;;
+	*) die "unknown command '$cmd' - see ./rsdk help" ;;
+	esac
+}
+
+main "$@"

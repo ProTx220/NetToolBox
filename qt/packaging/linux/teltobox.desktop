@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=TeltoBox
+GenericName=Router manager
+Comment=WinBox-style manager for Teltonika RutOS routers
+Comment[uk]=Менеджер роутерів Teltonika RutOS у стилі WinBox
+Comment[ru]=Менеджер роутеров Teltonika RutOS в стиле WinBox
+Exec=teltobox %U
+Icon=teltobox
+Terminal=false
+Categories=Network;RemoteAccess;
+Keywords=router;teltonika;rutos;winbox;ssh;

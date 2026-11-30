@@ -1,0 +1,3 @@
+[
+    { "/@PKG_ID@/{service_group}/{?sid}": "services/@PKG_ID@" }
+]

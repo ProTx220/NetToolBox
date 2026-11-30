@@ -1,0 +1,7 @@
+{
+  "vuci-app-rut260-hello-ui": {
+    "name": "rut260_hello_app",
+    "vuci_dep": "vuci-app-rut260-hello-api",
+    "base_dep": "rut260-hello"
+  }
+}

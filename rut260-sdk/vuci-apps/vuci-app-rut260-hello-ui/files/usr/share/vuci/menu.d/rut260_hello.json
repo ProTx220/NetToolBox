@@ -1,0 +1,8 @@
+{
+  "services/rut260_hello": {
+    "title": "RUT260 Hello",
+    "index": 900,
+    "view": "services/Rut260Hello",
+    "acls": ["services/rut260_hello"]
+  }
+}

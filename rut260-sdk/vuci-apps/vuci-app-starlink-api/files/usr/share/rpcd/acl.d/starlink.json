@@ -1,0 +1,11 @@
+{
+  "services/starlink": {
+    "description": "Starlink telemetry",
+    "read": {
+      "api": ["/starlink/*", "/starlink_c/*"]
+    },
+    "write": {
+      "api": ["/starlink/*", "/starlink_c/*"]
+    }
+  }
+}

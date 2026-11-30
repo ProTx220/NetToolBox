@@ -1,0 +1,19 @@
+# Builds and packages (packages go to GitHub Releases, not into the repository)
+/qt/build/
+/qt/build-*/
+/qt/dist/
+CMakeLists.txt.user*
+
+# Reports of the read-only router probe: real router data, never commit
+/qt/probe-*/
+
+# Tool caches
+/.archify/
+__pycache__/
+*.pyc
+.vs/
+.vscode/
+.idea/
+*.log
+Thumbs.db
+.DS_Store

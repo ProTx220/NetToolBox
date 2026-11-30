@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>teltobox</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>TeltoBox</name>
+  <summary>WinBox-style manager for Teltonika RutOS routers</summary>
+  <description>
+    <p>
+      Desktop client for Teltonika routers that run RutOS. Connect to a router and work in one native
+      window: every settings page of the router's WebUI menu, generated from Teltonika's API specification
+      for its model and firmware, live status, mobile signal, SMS, data usage, logs, tools, backups,
+      firmware updates and an SSH terminal.
+    </p>
+    <p>
+      The fleet view polls all saved routers, raises alerts and runs firmware updates, reboots, backups and
+      configuration snapshots on many routers at once.
+    </p>
+  </description>
+  <launchable type="desktop-id">teltobox.desktop</launchable>
+  <categories>
+    <category>Network</category>
+  </categories>
+  <keywords>
+    <keyword>router</keyword>
+    <keyword>teltonika</keyword>
+    <keyword>rutos</keyword>
+    <keyword>winbox</keyword>
+  </keywords>
+  <provides>
+    <binary>teltobox</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+</component>

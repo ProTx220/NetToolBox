@@ -1,0 +1,7 @@
+{
+  "services/@PKG_ID@": {
+    "description": "@PKG@ permissions",
+    "read": { "api": ["/@PKG_ID@/*"] },
+    "write": { "api": ["/@PKG_ID@/*"] }
+  }
+}

@@ -1,0 +1,10 @@
+# build artifacts
+/out/
+# local settings (router address etc.)
+/sdk.local.conf
+# downloaded Teltonika GPL archive / reference extraction
+/vendor/*.tar.gz
+/vendor/src/
+# VuCI UI local builds
+node_modules/
+__pycache__/

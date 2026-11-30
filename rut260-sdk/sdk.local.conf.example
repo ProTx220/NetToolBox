@@ -1,0 +1,5 @@
+# Copy to sdk.local.conf (not tracked) and adjust.
+ROUTER_HOST="192.168.1.1"
+# BACKEND="docker"
+# WORK_DIR="$HOME/rut260-work"
+# JOBS="8"

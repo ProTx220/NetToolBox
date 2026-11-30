@@ -1,0 +1,65 @@
+<!doctype html>
+<!-- Source of banner.png (1280x400, README header) and social-preview.png (1280x640, GitHub
+     Settings -> Social preview). Re-render:
+     python render_png.py docs/assets/banner.html -o docs/assets/banner.png --width 1280 --height 400
+     python render_png.py docs/assets/banner.html -o docs/assets/social-preview.png --width 1280 --height 640 -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg: #141415; --sidebar: #0f0f10; --border: #262628; --text: #ededed; --muted: #8a8a90;
+    --accent: #3cc0cf; --brand: #1FA2B3;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 100vw; height: 100vh; overflow: hidden; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    display: grid;
+    grid-template-columns: 560px 1fr;
+    align-items: center;
+  }
+  .copy { padding: 0 0 0 72px; }
+  .brand { display: flex; align-items: center; gap: 20px; }
+  .brand svg { width: 72px; height: 72px; flex: none; }
+  h1 { font-size: 60px; font-weight: 600; letter-spacing: -1.2px; line-height: 1; }
+  .tagline { margin-top: 24px; font-size: 24px; line-height: 1.35; color: var(--text); font-weight: 400; max-width: 440px; }
+  .meta { margin-top: 20px; font-size: 16px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; }
+  .meta span + span::before { content: "·"; margin-right: 8px; color: #55555b; }
+  .shot {
+    align-self: start;
+    justify-self: start;
+    margin-top: 56px;
+    width: 900px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, .45);
+  }
+  .shot img { display: block; width: 100%; }
+  /* Social preview (taller): more air, bigger screenshot window. */
+  @media (min-height: 560px) {
+    body { grid-template-columns: 600px 1fr; }
+    .copy { padding-left: 80px; }
+    h1 { font-size: 68px; }
+    .tagline { font-size: 26px; }
+    .shot { width: 1000px; margin-top: 88px; }
+  }
+</style>
+</head>
+<body>
+  <div class="copy">
+    <div class="brand">
+      <svg viewBox="0 0 256 256" aria-hidden="true">
+        <path fill="#1FA2B3" fill-rule="evenodd" d="M64 16h128a48 48 0 0 1 48 48v128a48 48 0 0 1-48 48H64a48 48 0 0 1-48-48V64a48 48 0 0 1 48-48Z M60 66h136v62l-10 10h-30v52h-56v-52H70l-10-10Z"/>
+      </svg>
+      <h1>TeltoBox</h1>
+    </div>
+    <p class="tagline">A WinBox-style desktop client for Teltonika RutOS routers</p>
+    <p class="meta"><span>Windows</span><span>Linux</span><span>Qt 6 / C++</span></p>
+  </div>
+  <div class="shot"><img src="../screenshots/overview.png" alt=""></div>
+</body>
+</html>

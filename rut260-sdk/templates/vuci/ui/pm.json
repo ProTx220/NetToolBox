@@ -1,0 +1,6 @@
+{
+  "vuci-app-@PKG@-ui": {
+    "name": "@PKG_ID@",
+    "vuci_dep": "vuci-app-@PKG@-api"
+  }
+}

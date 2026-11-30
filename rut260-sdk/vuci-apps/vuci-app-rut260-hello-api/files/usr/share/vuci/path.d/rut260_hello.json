@@ -1,0 +1,4 @@
+[
+    { "/rut260_hello_f/{service_group}/{?sid}": "services/rut260_hello_func" },
+    { "/rut260_hello_c/{service_group}/{?sid}": "services/rut260_hello_config" }
+]

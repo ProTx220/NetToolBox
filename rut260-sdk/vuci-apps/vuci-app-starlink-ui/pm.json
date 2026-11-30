@@ -1,0 +1,7 @@
+{
+  "vuci-app-starlink-ui": {
+    "name": "starlink_telemetry_app",
+    "vuci_dep": "vuci-app-starlink-api",
+    "base_dep": "starlink-telemetry"
+  }
+}
