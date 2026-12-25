@@ -72,6 +72,11 @@ func TestSession(t *testing.T) {
 		t.Errorf("terminal %dx%d", c, r)
 	}
 	s.Resize(120, 40)
+	for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(time.Millisecond) {
+		if c, _ := srv.TermSize(); c == 120 { // the test server takes sizes and input side by side
+			break
+		}
+	}
 	s.Write([]byte("stty size\r"))
 	readUntil(t, s, "40 120")
 	s.Write([]byte("exit\r"))

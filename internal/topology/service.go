@@ -215,6 +215,9 @@ func (s *Service) take(id string, list []model.Neighbor, err error, now time.Tim
 		k.err = err.Error()
 		return
 	}
+	if now.Equal(k.At) { // the clock of Windows moves in steps; the times tell the reports apart
+		now = now.Add(1)
+	}
 	list = list[:min(len(list), maxHeard)]
 	next := make([]Heard, 0, len(list))
 	news := 0

@@ -40,7 +40,20 @@ func (f fake) Neighbors(context.Context) ([]model.Neighbor, error) {
 
 func init() { driver.Register(fake{}) }
 
+// The clock of Windows moves in steps: two reports can come at the same time.
+func TestTakeSameTime(t *testing.T) {
+	k, now := &known{}, time.Now().UTC()
+	s := &Service{st: state{Devices: map[string]*known{"a": k}}}
+	s.take("a", []model.Neighbor{{Interface: "e1", MAC: "02:00:00:00:00:02"}}, nil, now)
+	s.take("a", nil, nil, now)
+	if len(k.Heard) != 1 || k.Heard[0].Seen.Equal(k.At) {
+		t.Errorf("a lost neighbour looks heard: %+v", k)
+	}
+}
+
 func TestService(t *testing.T) {
+	bLost.Store(false)
+	broken.Store(false)
 	dir := t.TempDir()
 	box, err := secrets.Open(dir, false)
 	if err != nil {

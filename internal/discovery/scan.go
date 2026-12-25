@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -47,11 +48,15 @@ func (p protocol) scan(ctx context.Context, opt Options) ([]Device, error) {
 	if opt.Wait <= 0 {
 		opt.Wait = 3 * time.Second
 	}
-	conn, err := p.open(ctx)
+	conns, err := p.open(ctx)
 	if err != nil {
 		return nil, err
 	}
-	defer conn.Close()
+	defer func() {
+		for _, c := range conns {
+			c.Close()
+		}
+	}()
 
 	var dests []*net.UDPAddr
 	if p.each != "" {
@@ -84,8 +89,10 @@ func (p protocol) scan(ctx context.Context, opt Options) ([]Device, error) {
 				time.Sleep(5 * time.Millisecond) // a thousand at once would get lost
 			}
 			for _, probe := range p.probes {
-				if _, err := conn.WriteTo(probe, d); err == nil {
-					sent++
+				for _, c := range conns {
+					if _, err := c.WriteTo(probe, d); err == nil {
+						sent++
+					}
 				}
 			}
 		}
@@ -102,26 +109,49 @@ func (p protocol) scan(ctx context.Context, opt Options) ([]Device, error) {
 	// UDP gets lost: ask once more halfway.
 	again := time.AfterFunc(opt.Wait/2, func() { send() })
 	defer again.Stop()
-	stop := context.AfterFunc(ctx, func() { conn.SetReadDeadline(time.Now()) })
+	for _, c := range conns {
+		c.SetReadDeadline(deadline)
+	}
+	stop := context.AfterFunc(ctx, func() {
+		for _, c := range conns {
+			c.SetReadDeadline(time.Now())
+		}
+	})
 	defer stop()
-	conn.SetReadDeadline(deadline)
+
+	type answer struct {
+		from net.Addr
+		data []byte
+	}
+	answers := make(chan answer)
+	var readers sync.WaitGroup
+	for _, c := range conns {
+		readers.Go(func() {
+			buf := make([]byte, 2048)
+			for {
+				n, from, err := c.ReadFrom(buf)
+				if err == nil {
+					answers <- answer{from, slices.Clone(buf[:n])}
+					continue
+				}
+				var ne net.Error
+				if errors.As(err, &ne) && ne.Timeout() || ctx.Err() != nil {
+					return
+				}
+				// e.g. Windows reports an ICMP port unreachable as a read error
+			}
+		})
+	}
+	go func() {
+		readers.Wait()
+		close(answers)
+	}()
 
 	found := map[string]int{}
 	var out []Device
-	buf := make([]byte, 2048)
-	for {
-		n, from, err := conn.ReadFrom(buf)
-		if err != nil {
-			var ne net.Error
-			if errors.As(err, &ne) && ne.Timeout() {
-				break
-			}
-			if ctx.Err() != nil {
-				break
-			}
-			continue // e.g. Windows reports an ICMP port unreachable as a read error
-		}
-		d, ok := p.decode(buf[:n])
+	for a := range answers {
+		from := a.from
+		d, ok := p.decode(a.data)
 		if !ok {
 			continue
 		}
@@ -192,20 +222,22 @@ func compareAddr(a, b string) int {
 	return x.Compare(y)
 }
 
-// open binds UDP 5678 next to WinBox and other listeners, to hear the routers that answer to the
-// broadcast port; when that is taken it takes any port, where the answers to the probe still come.
-func (p protocol) open(ctx context.Context) (net.PacketConn, error) {
+// open takes a port of our own, and for MNDP also UDP 5678, next to WinBox and other listeners, to hear the
+// routers that answer to the broadcast port. An answer to a shared port reaches only one of the programs
+// that have it, so the probes go out from both.
+func (p protocol) open(ctx context.Context) ([]net.PacketConn, error) {
 	lc := net.ListenConfig{Control: control}
-	if p.listen {
-		if c, err := lc.ListenPacket(ctx, "udp4", ":"+strconv.Itoa(p.port)); err == nil {
-			return c, nil
-		}
-	}
-	c, err := lc.ListenPacket(ctx, "udp4", ":0")
+	own, err := lc.ListenPacket(ctx, "udp4", ":0")
 	if err != nil {
 		return nil, err
 	}
-	return c, nil
+	conns := []net.PacketConn{own}
+	if p.listen {
+		if c, err := lc.ListenPacket(ctx, "udp4", ":"+strconv.Itoa(p.port)); err == nil {
+			conns = append(conns, c)
+		}
+	}
+	return conns, nil
 }
 
 // neighbours: the other addresses of the IPv4 networks this computer is on, but for the very large ones.
