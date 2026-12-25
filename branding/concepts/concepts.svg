@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="840" viewBox="0 0 1600 840"><defs><filter id="grey"><feColorMatrix type="saturate" values="0"/></filter></defs><rect width="1600" height="840" fill="#f7f7f4"/><text x="60" y="78" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="40" font-weight="700" fill="#161616">NetToolBox — logo concepts</text><text x="60" y="116" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="20" fill="#6b6b6b">Round 1 · greyscale · working name</text><rect x="60" y="150" width="474.667" height="630" rx="18" fill="#fff" stroke="#161616" stroke-width="2"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="90" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet">
+  <title>A: Live jack</title>
+  <!-- Tile r48 (TeltoBox heritage). Cut-outs: RJ45 jack front-on, centred optically; its link LED window sits in the jack frame's top-right corner, as on real ports. -->
+  <path fill="#000" fill-rule="evenodd" d="M64 16h128a48 48 0 0 1 48 48v128a48 48 0 0 1-48 48H64a48 48 0 0 1-48-48V64a48 48 0 0 1 48-48Z
+    M56 92h144v68h-44v32h-56v-32H56Z
+    M166 56h28a6 6 0 0 1 6 6v8a6 6 0 0 1-6 6h-28a6 6 0 0 1-6-6v-8a6 6 0 0 1 6-6Z"/>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="90" y="516" width="64" height="64" preserveAspectRatio="xMidYMid meet">
+  <title>A: Live jack</title>
+  <!-- Tile r48 (TeltoBox heritage). Cut-outs: RJ45 jack front-on, centred optically; its link LED window sits in the jack frame's top-right corner, as on real ports. -->
+  <path fill="#000" fill-rule="evenodd" d="M64 16h128a48 48 0 0 1 48 48v128a48 48 0 0 1-48 48H64a48 48 0 0 1-48-48V64a48 48 0 0 1 48-48Z
+    M56 92h144v68h-44v32h-56v-32H56Z
+    M166 56h28a6 6 0 0 1 6 6v8a6 6 0 0 1-6 6h-28a6 6 0 0 1-6-6v-8a6 6 0 0 1 6-6Z"/>
+</svg>
+</g><text x="122" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="180" y="548" width="32" height="32" preserveAspectRatio="xMidYMid meet">
+  <title>A: Live jack</title>
+  <!-- Tile r48 (TeltoBox heritage). Cut-outs: RJ45 jack front-on, centred optically; its link LED window sits in the jack frame's top-right corner, as on real ports. -->
+  <path fill="#000" fill-rule="evenodd" d="M64 16h128a48 48 0 0 1 48 48v128a48 48 0 0 1-48 48H64a48 48 0 0 1-48-48V64a48 48 0 0 1 48-48Z
+    M56 92h144v68h-44v32h-56v-32H56Z
+    M166 56h28a6 6 0 0 1 6 6v8a6 6 0 0 1-6 6h-28a6 6 0 0 1-6-6v-8a6 6 0 0 1 6-6Z"/>
+</svg>
+</g><text x="196" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="238" y="564" width="16" height="16" preserveAspectRatio="xMidYMid meet">
+  <title>A: Live jack</title>
+  <!-- Tile r48 (TeltoBox heritage). Cut-outs: RJ45 jack front-on, centred optically; its link LED window sits in the jack frame's top-right corner, as on real ports. -->
+  <path fill="#000" fill-rule="evenodd" d="M64 16h128a48 48 0 0 1 48 48v128a48 48 0 0 1-48 48H64a48 48 0 0 1-48-48V64a48 48 0 0 1 48-48Z
+    M56 92h144v68h-44v32h-56v-32H56Z
+    M166 56h28a6 6 0 0 1 6 6v8a6 6 0 0 1-6 6h-28a6 6 0 0 1-6-6v-8a6 6 0 0 1 6-6Z"/>
+</svg>
+</g><text x="246" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="90.0" y="636" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">A · Live jack</text><text x="90.0" y="664" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#161616" letter-spacing="1.5">RECOMMENDED</text><text x="90.0" y="698" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">The network&#x27;s universal socket with its</text><text x="90.0" y="724" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">link light on; the TeltoBox port tile grown</text><text x="90.0" y="750" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">up.</text><rect x="562.667" y="150" width="474.667" height="630" rx="18" fill="#fff" stroke="#e4e4e0" stroke-width="1"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="592.667" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet">
+  <title>B: Fleet at a glance</title>
+  <!-- 2x2 cells of 100, gap 24. Three units; the fourth cell holds a smaller status light (r40), centred in its cell. -->
+  <path fill="#000" d="M40 16h52a24 24 0 0 1 24 24v52a24 24 0 0 1-24 24H40a24 24 0 0 1-24-24V40a24 24 0 0 1 24-24Z
+    M164 16h52a24 24 0 0 1 24 24v52a24 24 0 0 1-24 24h-52a24 24 0 0 1-24-24V40a24 24 0 0 1 24-24Z
+    M40 140h52a24 24 0 0 1 24 24v52a24 24 0 0 1-24 24H40a24 24 0 0 1-24-24v-52a24 24 0 0 1 24-24Z
+    M230 190a40 40 0 1 0-80 0a40 40 0 1 0 80 0Z"/>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="592.667" y="516" width="64" height="64" preserveAspectRatio="xMidYMid meet">
+  <title>B: Fleet at a glance</title>
+  <!-- 2x2 cells of 100, gap 24. Three units; the fourth cell holds a smaller status light (r40), centred in its cell. -->
+  <path fill="#000" d="M40 16h52a24 24 0 0 1 24 24v52a24 24 0 0 1-24 24H40a24 24 0 0 1-24-24V40a24 24 0 0 1 24-24Z
+    M164 16h52a24 24 0 0 1 24 24v52a24 24 0 0 1-24 24h-52a24 24 0 0 1-24-24V40a24 24 0 0 1 24-24Z
+    M40 140h52a24 24 0 0 1 24 24v52a24 24 0 0 1-24 24H40a24 24 0 0 1-24-24v-52a24 24 0 0 1 24-24Z
+    M230 190a40 40 0 1 0-80 0a40 40 0 1 0 80 0Z"/>
+</svg>
+</g><text x="624.667" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="682.667" y="548" width="32" height="32" preserveAspectRatio="xMidYMid meet">
+  <title>B: Fleet at a glance</title>
+  <!-- 2x2 cells of 100, gap 24. Three units; the fourth cell holds a smaller status light (r40), centred in its cell. -->
+  <path fill="#000" d="M40 16h52a24 24 0 0 1 24 24v52a24 24 0 0 1-24 24H40a24 24 0 0 1-24-24V40a24 24 0 0 1 24-24Z
+    M164 16h52a24 24 0 0 1 24 24v52a24 24 0 0 1-24 24h-52a24 24 0 0 1-24-24V40a24 24 0 0 1 24-24Z
+    M40 140h52a24 24 0 0 1 24 24v52a24 24 0 0 1-24 24H40a24 24 0 0 1-24-24v-52a24 24 0 0 1 24-24Z
+    M230 190a40 40 0 1 0-80 0a40 40 0 1 0 80 0Z"/>
+</svg>
+</g><text x="698.667" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="740.667" y="564" width="16" height="16" preserveAspectRatio="xMidYMid meet">
+  <title>B: Fleet at a glance</title>
+  <!-- 2x2 cells of 100, gap 24. Three units; the fourth cell holds a smaller status light (r40), centred in its cell. -->
+  <path fill="#000" d="M40 16h52a24 24 0 0 1 24 24v52a24 24 0 0 1-24 24H40a24 24 0 0 1-24-24V40a24 24 0 0 1 24-24Z
+    M164 16h52a24 24 0 0 1 24 24v52a24 24 0 0 1-24 24h-52a24 24 0 0 1-24-24V40a24 24 0 0 1 24-24Z
+    M40 140h52a24 24 0 0 1 24 24v52a24 24 0 0 1-24 24H40a24 24 0 0 1-24-24v-52a24 24 0 0 1 24-24Z
+    M230 190a40 40 0 1 0-80 0a40 40 0 1 0 80 0Z"/>
+</svg>
+</g><text x="748.667" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="592.6666666666667" y="636" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">B · Fleet at a glance</text><text x="592.6666666666667" y="670" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">Every device in its place, and the one that</text><text x="592.6666666666667" y="696" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">needs you lights up.</text><rect x="1065.33" y="150" width="474.667" height="630" rx="18" fill="#fff" stroke="#e4e4e0" stroke-width="1"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="1095.33" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet">
+  <title>C: Spanner jack</title>
+  <!-- Open-end spanner at 45 deg. Jaw = RJ45 jack outline: wide mouth (60) and one clean latch notch (28). -->
+  <g transform="translate(121 134) rotate(45) translate(0 -56)">
+    <path fill="#000" d="M-30 -55.68A64 64 0 1 0 30 -55.68V-16H14V12H-14V-16H-30Z
+      M-22 56V150A22 22 0 0 0 22 150V56Z"/>
+  </g>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="1095.33" y="516" width="64" height="64" preserveAspectRatio="xMidYMid meet">
+  <title>C: Spanner jack</title>
+  <!-- Open-end spanner at 45 deg. Jaw = RJ45 jack outline: wide mouth (60) and one clean latch notch (28). -->
+  <g transform="translate(121 134) rotate(45) translate(0 -56)">
+    <path fill="#000" d="M-30 -55.68A64 64 0 1 0 30 -55.68V-16H14V12H-14V-16H-30Z
+      M-22 56V150A22 22 0 0 0 22 150V56Z"/>
+  </g>
+</svg>
+</g><text x="1127.33" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="1185.33" y="548" width="32" height="32" preserveAspectRatio="xMidYMid meet">
+  <title>C: Spanner jack</title>
+  <!-- Open-end spanner at 45 deg. Jaw = RJ45 jack outline: wide mouth (60) and one clean latch notch (28). -->
+  <g transform="translate(121 134) rotate(45) translate(0 -56)">
+    <path fill="#000" d="M-30 -55.68A64 64 0 1 0 30 -55.68V-16H14V12H-14V-16H-30Z
+      M-22 56V150A22 22 0 0 0 22 150V56Z"/>
+  </g>
+</svg>
+</g><text x="1201.33" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="1243.33" y="564" width="16" height="16" preserveAspectRatio="xMidYMid meet">
+  <title>C: Spanner jack</title>
+  <!-- Open-end spanner at 45 deg. Jaw = RJ45 jack outline: wide mouth (60) and one clean latch notch (28). -->
+  <g transform="translate(121 134) rotate(45) translate(0 -56)">
+    <path fill="#000" d="M-30 -55.68A64 64 0 1 0 30 -55.68V-16H14V12H-14V-16H-30Z
+      M-22 56V150A22 22 0 0 0 22 150V56Z"/>
+  </g>
+</svg>
+</g><text x="1251.33" y="600" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="1095.3333333333335" y="636" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">C · Spanner jack</text><text x="1095.3333333333335" y="670" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">The engineer&#x27;s spanner, whose jaw is shaped</text><text x="1095.3333333333335" y="696" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">to fit an Ethernet port.</text></svg>

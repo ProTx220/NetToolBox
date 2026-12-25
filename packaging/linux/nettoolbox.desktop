@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=NetToolBox
+GenericName=Network management
+Comment=Monitor and manage routers, switches and access points
+Exec=nettoolbox
+Icon=nettoolbox
+Terminal=false
+Categories=Network;Monitor;
+Keywords=router;MikroTik;Teltonika;UniFi;SNMP;
+StartupNotify=true
+StartupWMClass=nettoolbox

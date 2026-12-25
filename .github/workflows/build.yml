@@ -1,0 +1,192 @@
+# Checks every change and builds all the files people download.
+#
+# They are at the bottom of the page of a run ("Artifacts"). A tag such as v0.1.0, the same as in VERSION,
+# also makes a draft of a release with them: look at it and publish it by hand.
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Format
+        if: runner.os == 'Linux'
+        run: |
+          bad=$(gofmt -l ./*.go cmd internal packaging)
+          if [ -n "$bad" ]; then echo "run gofmt -w on:"; echo "$bad"; exit 1; fi
+      - name: Vet
+        run: go vet ./...
+      - name: Vet the window on Linux
+        if: runner.os == 'Linux'
+        run: |
+          CGO_ENABLED=0 GOARCH=amd64 go vet -tags desktop ./internal/desktop ./cmd/nettoolbox
+          CGO_ENABLED=0 GOARCH=arm64 go vet -tags desktop ./internal/desktop ./cmd/nettoolbox
+      - name: Test
+        run: go test ./...
+
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - run: npm ci
+        working-directory: ui
+      - run: npm run check
+        working-directory: ui
+
+  packages:
+    needs: [test, ui]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The tag is the version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version=$(tr -d '[:space:]' < VERSION)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then echo "the tag is $GITHUB_REF_NAME, VERSION says $version"; exit 1; fi
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - run: bash build.sh --windows
+      - name: The licenses of others are up to date
+        run: go run ./packaging/licenses -check
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nettoolbox
+          path: dist/nettoolbox*
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0 # most of it is compressed already
+
+  # The packages on the systems they are for: installed, the window opened, Quit clicked in it.
+  ubuntu:
+    needs: packages
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-latest, arch: amd64 }
+          - { runner: ubuntu-24.04-arm, arch: arm64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nettoolbox
+          path: dist
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ./dist/nettoolbox_*_${{ matrix.arch }}.deb xvfb xdotool
+      - run: bash packaging/linux/check.sh
+
+  fedora:
+    needs: packages
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nettoolbox
+          path: dist
+      - run: dnf install -y ./dist/nettoolbox-*.x86_64.rpm xorg-x11-server-Xvfb xdotool procps-ng
+      - run: bash packaging/linux/check.sh
+
+  docker:
+    needs: [test, ui]
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --build-arg VERSION="$(tr -d '[:space:]' < VERSION)" -t nettoolbox:latest .
+      - name: Start it and wait until it is healthy
+        run: |
+          docker compose up -d --no-build
+          id=$(docker compose ps -q nettoolbox)
+          for _ in $(seq 40); do
+            state=$(docker inspect -f '{{.State.Health.Status}}' "$id")
+            if [ "$state" = healthy ]; then
+              curl -fsS -o /dev/null http://127.0.0.1:8080/
+              echo healthy
+              exit 0
+            fi
+            sleep 1
+          done
+          docker compose ps -a
+          exit 1
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [packages, ubuntu, fedora, docker]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nettoolbox
+          path: dist
+      - name: Draft of the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd dist
+          sha256sum nettoolbox* > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "NetToolBox ${GITHUB_REF_NAME#v}" --generate-notes nettoolbox* SHA256SUMS

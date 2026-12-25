@@ -1,0 +1,21 @@
+[
+ {
+  "band": "B3 (1800 MHz)",
+  "cellid": "1A2B3C",
+  "conntype": "LTE",
+  "iccid": "89000000000000000012",
+  "id": "1-1",
+  "imei": "860000000000001",
+  "model": "EG06-E",
+  "name": "Internal modem",
+  "operator": "Kyivstar",
+  "rsrp": -87,
+  "rsrq": -10,
+  "rssi": -61,
+  "sim": 1,
+  "simstate": "Inserted",
+  "sinr": 12,
+  "state": "Connected",
+  "temperature": 412
+ }
+]

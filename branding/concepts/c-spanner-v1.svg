@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>C: Spanner jack</title>
+  <!-- Open-end spanner at 45 deg; the jaw is an RJ45 jack outline (wide mouth + latch notch). -->
+  <g transform="translate(128 128) rotate(45) translate(0 -58)">
+    <path fill="#000" d="M-26 -54.07A60 60 0 1 0 26 -54.07V-10H12V8H-12V-10H-26Z
+      M-22 52V154A22 22 0 0 0 22 154V52Z"/>
+  </g>
+</svg>

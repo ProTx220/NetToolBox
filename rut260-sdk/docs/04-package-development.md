@@ -1,34 +1,34 @@
-# Разработка пакетов для RUT260
+# Розробка пакетів для RUT260
 
-## 1. Выбор технологии
+## 1. Вибір технології
 
-| Нужно | Чем писать | Почему |
+| Потрібно | Чим писати | Чому |
 |---|---|---|
-| Скрипт / сервис-«клей» (реакция на I/O, SMS, события сети) | **ash + jshn + ubus** | ничего компилировать, `PKGARCH:=all`, пакет 2–5 КБ |
-| Утилита с логикой посложнее | **Lua (LuaJIT 2.1)** + `ubus`/`uci` биндинги | интерпретатор и биндинги уже в прошивке |
-| Долгоживущий демон, протоколы, производительность | **C** + libubox/libubus/libuci | 20–60 КБ бинарь, минимум RAM |
-| Страница в WebUI + REST API | **VuCI app**: Lua API + Vue 3 UI | так устроены все штатные разделы WebUI |
-| Готовый софт из OpenWrt | пакет из feed `packages` | `./rsdk make menuconfig` → `M` → `./rsdk build <pkg>` |
-| C++ | можно, но `libstdcpp` не в прошивке → +~1 МБ к пакету | избегайте на 16 МБ flash |
-| Python / Java / Node | практически нет: интерпретаторы десятки МБ | — |
-| Модуль ядра | `kmod-*` только из GPL **той же** версии, что на роутере | vermagic 5.15.200 |
+| Скрипт / сервіс-«клей» (реакція на I/O, SMS, події мережі) | **ash + jshn + ubus** | нічого компілювати, `PKGARCH:=all`, пакет 2–5 КБ |
+| Утиліта зі складнішою логікою | **Lua (LuaJIT 2.1)** + прив'язки `ubus`/`uci` | інтерпретатор і прив'язки вже в прошивці |
+| Довгоживучий демон, протоколи, продуктивність | **C** + libubox/libubus/libuci | бінарний файл 20–60 КБ, мінімум RAM |
+| Сторінка у WebUI + REST API | **VuCI app**: Lua API + Vue 3 UI | так влаштовані всі штатні розділи WebUI |
+| Готове ПЗ з OpenWrt | пакет з feed `packages` | `./rsdk make menuconfig` → `M` → `./rsdk build <pkg>` |
+| C++ | можна, але `libstdcpp` немає в прошивці → +~1 МБ до пакета | уникайте на 16 МБ flash |
+| Python / Java / Node | практично ні: інтерпретатори займають десятки МБ | — |
+| Модуль ядра | `kmod-*` лише з GPL **тієї самої** версії, що на маршрутизаторі | vermagic 5.15.200 |
 
-## 2. Анатомия пакета
+## 2. Анатомія пакета
 
 ```
 packages/<name>/
-├── Makefile          описание пакета OpenWrt (обязательно)
-├── pm.json           запись для ipk_packages.json → make pm (если нужен Package Manager)
-├── src/              исходники (C) — копируются в build_dir в Build/Prepare
-└── files/            файлы как есть: init-скрипт, UCI-конфиг, скрипты
+├── Makefile          опис пакета OpenWrt (обов'язково)
+├── pm.json           запис для ipk_packages.json → make pm (якщо потрібен Package Manager)
+├── src/              вихідний код (C) — копіюється в build_dir у Build/Prepare
+└── files/            файли як є: init-скрипт, UCI-конфіг, скрипти
 ```
 
-Правило SDK: **имя каталога = `PKG_NAME`**. `rsdk sync` копирует `packages/*` в
-`package/rut260-sdk/` дерева GPL, а `vuci-apps/*` — в `package/feeds/vuci/` (рядом с `api.mk`/`app.mk`,
-на которые ссылаются VuCI-Makefile'ы через `../`), включает их как `=m` и делает `make defconfig`.
+Правило SDK: **ім'я каталогу = `PKG_NAME`**. `rsdk sync` копіює `packages/*` у
+`package/rut260-sdk/` дерева GPL, а `vuci-apps/*` — у `package/feeds/vuci/` (поруч з `api.mk`/`app.mk`,
+на які посилаються Makefile'и VuCI через `../`), вмикає їх як `=m` і робить `make defconfig`.
 
-Почему не отдельный feed: `make pm` (`scripts/prepare_tlt_pm_packages.sh`) ищет главный ipk
-только в `bin/packages/<arch>/{base,vuci,packages}`, а пакеты из постороннего feed попали бы в
+Чому не окремий feed: `make pm` (`scripts/prepare_tlt_pm_packages.sh`) шукає головний ipk
+лише в `bin/packages/<arch>/{base,vuci,packages}`, а пакети зі стороннього feed потрапили б у
 `bin/packages/<arch>/<feed>/`.
 
 ### 2.1 Makefile (C)
@@ -45,17 +45,17 @@ include $(INCLUDE_DIR)/package.mk
 
 define Package/my-daemon
   SECTION:=utils
-  CATEGORY:=RUT260 SDK              # раздел в menuconfig
+  CATEGORY:=RUT260 SDK              # розділ у menuconfig
   TITLE:=My daemon
-  DEPENDS:=+libubox +libubus         # «+» = выбрать зависимость автоматически
-  # Видимость в WebUI Package Manager — только у главного пакета и только при =m:
+  DEPENDS:=+libubox +libubus         # «+» = вибрати залежність автоматично
+  # Видимість у WebUI Package Manager — лише в головного пакета і лише за =m:
   ifneq (,$(filter m,$(CONFIG_PACKAGE_my-daemon))$(DUMP))
-    PKG_TLT_NAME:=My daemon          # имя в списке Package Manager
+    PKG_TLT_NAME:=My daemon          # ім'я у списку Package Manager
     PKG_ROUTER:=$(TLT_PLATFORM_NAME) # платформа (RUT2M)
   endif
 endef
 
-define Package/my-daemon/conffiles   # не перезаписываются при обновлении пакета
+define Package/my-daemon/conffiles   # не перезаписуються під час оновлення пакета
 /etc/config/my_daemon
 endef
 
@@ -79,28 +79,28 @@ endef
 $(eval $(call BuildPackage,my-daemon))
 ```
 
-* Отступы в `define … endef` с командами — **табуляция**.
-* Для исходников с CMake: `include $(INCLUDE_DIR)/cmake.mk` после `package.mk`, `Build/Compile` не нужен.
-  Teltonika-шный `cmake.mk` сам добавляет `-D$(TLT_PLATFORM_NAME)_PLATFORM=1`.
-* Для внешних исходников: `PKG_SOURCE`, `PKG_SOURCE_URL`, `PKG_HASH` (или `PKG_SOURCE_PROTO:=git`,
-  `PKG_SOURCE_VERSION`, `PKG_MIRROR_HASH`) — как в любом пакете OpenWrt.
-* `TARGET_CPPFLAGS` уже содержат `-DRUT2M_PLATFORM` и макросы фич (`-DMOBILE_SUPPORT`, `-DIO_SUPPORT`,
-  `-DWIFI_SUPPORT` …) из `include/portable.mk` — можно использовать в `#ifdef`.
+* Відступи в `define … endef` з командами — **табуляція**.
+* Для коду з CMake: `include $(INCLUDE_DIR)/cmake.mk` після `package.mk`, `Build/Compile` не потрібен.
+  `cmake.mk` від Teltonika сам додає `-D$(TLT_PLATFORM_NAME)_PLATFORM=1`.
+* Для зовнішнього вихідного коду: `PKG_SOURCE`, `PKG_SOURCE_URL`, `PKG_HASH` (або `PKG_SOURCE_PROTO:=git`,
+  `PKG_SOURCE_VERSION`, `PKG_MIRROR_HASH`) — як у будь-якому пакеті OpenWrt.
+* `TARGET_CPPFLAGS` уже містять `-DRUT2M_PLATFORM` і макроси можливостей (`-DMOBILE_SUPPORT`, `-DIO_SUPPORT`,
+  `-DWIFI_SUPPORT` …) з `include/portable.mk` — їх можна використовувати в `#ifdef`.
 
-### 2.2 Макросы установки
+### 2.2 Макроси встановлення
 
-| Макрос | Права | Для чего |
+| Макрос | Права | Для чого |
 |---|---|---|
 | `$(INSTALL_DIR)` | 0755 | каталоги |
-| `$(INSTALL_BIN)` | 0755 | программы, скрипты, init |
-| `$(INSTALL_DATA)` | 0644 | данные |
-| `$(INSTALL_CONF)` | 0600 | UCI-конфиги (могут содержать секреты) |
+| `$(INSTALL_BIN)` | 0755 | програми, скрипти, init |
+| `$(INSTALL_DATA)` | 0644 | дані |
+| `$(INSTALL_CONF)` | 0600 | UCI-конфіги (можуть містити секрети) |
 
-### 2.3 Сервис procd
+### 2.3 Сервіс procd
 
 ```sh
 #!/bin/sh /etc/rc.common
-START=95            # порядок в /etc/rc.d (после сети и модема)
+START=95            # порядок у /etc/rc.d (після мережі та модема)
 STOP=10
 USE_PROCD=1
 
@@ -110,7 +110,7 @@ start_service() {
 	[ "$enabled" -eq 1 ] || return 0
 	procd_open_instance
 	procd_set_param command /usr/sbin/my-daemon -x
-	procd_set_param respawn 3600 5 5        # перезапуск при падении
+	procd_set_param respawn 3600 5 5        # перезапуск у разі падіння
 	procd_set_param stdout 1                 # stdout/stderr → logread
 	procd_set_param stderr 1
 	procd_close_instance
@@ -121,9 +121,9 @@ service_triggers() {
 }
 ```
 
-Демон **не** должен демонизироваться сам (no fork/daemon()) — procd держит его в foreground.
+Демон **не** повинен сам переходити у фон (no fork/daemon()) — procd тримає його у foreground.
 
-### 2.4 UCI-конфиг
+### 2.4 UCI-конфіг
 
 ```
 config main 'main'
@@ -133,56 +133,56 @@ config main 'main'
 	list topic 'b'
 ```
 
-Чтение: shell `config_load/config_get/config_foreach`, Lua `uci.cursor():get()`, C `libuci`.
-Изменение с CLI: `uci set my_daemon.main.server=x; uci commit my_daemon; reload_config`.
+Читання: shell `config_load/config_get/config_foreach`, Lua `uci.cursor():get()`, C `libuci`.
+Зміна з CLI: `uci set my_daemon.main.server=x; uci commit my_daemon; reload_config`.
 
-## 3. Работа с платформой RUT260 из пакета
+## 3. Робота з платформою RUT260 із пакета
 
-### 3.1 Цифровой вход/выход
+### 3.1 Цифровий вхід/вихід
 
 ```sh
 ubus call ioman.gpio.din1 status                       # {"value":"0",...}
-ubus call ioman.gpio.dout1 update '{"value":"1"}'      # открыть ключ OC
+ubus call ioman.gpio.dout1 update '{"value":"1"}'      # відкрити ключ OC
 ```
 
 C: `ubus_lookup_id(ctx, "ioman.gpio.din1", &id)` + `ubus_invoke(ctx, id, "status", …)` —
-см. `packages/rut260-hello/src/main.c`. Есть и `libioman` (`package/teltonika/iomand/bin/include/libioman.h`).
+див. `packages/rut260-hello/src/main.c`. Є і `libioman` (`package/teltonika/iomand/bin/include/libioman.h`).
 
 ### 3.2 Модем, SMS
 
 ```sh
-gsmctl -q                     # уровень сигнала
-gsmctl -A 'AT+CSQ'            # AT-команда напрямую (модем MeigLink SLM828)
-gsmctl -S -s "+380XXXXXXXXX текст"   # отправить SMS
-ubus list 'gsm*'              # объекты gsmd
+gsmctl -q                     # рівень сигналу
+gsmctl -A 'AT+CSQ'            # AT-команда напряму (модем MeigLink SLM828)
+gsmctl -S -s "+380XXXXXXXXX текст"   # надіслати SMS
+ubus list 'gsm*'              # об'єкти gsmd
 ```
 
-Состояние мобильного интерфейса: `ubus call network.interface.mob1s1a1 status`.
-События подключения: hotplug-скрипт `/etc/hotplug.d/iface/90-my-app` с
+Стан мобільного інтерфейсу: `ubus call network.interface.mob1s1a1 status`.
+Події підключення: hotplug-скрипт `/etc/hotplug.d/iface/90-my-app` з
 `[ "$INTERFACE" = mob1s1a1 ] && [ "$ACTION" = ifup ] && …`.
 
 ### 3.3 Журнал
 
 `logger -t my-app "text"` (shell), `syslog()` (C), `os.execute("logger …")`/`nixio.syslog` (Lua).
-Смотреть: `logread -e my-app -f`. Журнал в RAM, переживает только до перезагрузки.
+Дивитися: `logread -e my-app -f`. Журнал у RAM, зберігається лише до перезавантаження.
 
-### 3.4 Где хранить данные
+### 3.4 Де зберігати дані
 
-| Что | Куда |
+| Що | Куди |
 |---|---|
-| Настройки | `/etc/config/<name>` (UCI) — пишется во flash редко |
-| Состояние, кэш, PID, сокеты | `/var/run`, `/tmp` (tmpfs, RAM) |
-| Большие/частые данные | только RAM или внешний сервер; на RUT260 нет SD/USB |
+| Налаштування | `/etc/config/<name>` (UCI) — пишеться у flash рідко |
+| Стан, кеш, PID, сокети | `/var/run`, `/tmp` (tmpfs, RAM) |
+| Великі/часті дані | лише RAM або зовнішній сервер; на RUT260 немає SD/USB |
 
-## 4. VuCI: своя страница и REST API
+## 4. VuCI: власна сторінка і REST API
 
-Приложение = два пакета с одинаковым корнем имени:
+Застосунок = два пакети з однаковим коренем імені:
 
 ```
 vuci-apps/vuci-app-<x>-api/
 ├── Makefile                                   include ../api.mk
 └── files/usr/
-    ├── lib/lua/api/services/<x>.lua           обработчик
+    ├── lib/lua/api/services/<x>.lua           обробник
     └── share/
         ├── vuci/path.d/<x>.json               маршрут → модуль
         └── rpcd/acl.d/<x>.json                права (read/write)
@@ -199,14 +199,14 @@ vuci-apps/vuci-app-<x>-ui/
 
 ### 4.1 API (Lua)
 
-Два базовых класса из `api-core`:
+Два базові класи з `api-core`:
 
-**ConfigService** — CRUD над секциями UCI, валидация, хуки:
+**ConfigService** — CRUD над секціями UCI, валідація, хуки:
 
 ```lua
 local ConfigService = require("api/ConfigService")
 local S = ConfigService:new({ create = false, delete = false })
-local sec = S:section("my_cfg", "main")   -- UCI config, тип секции
+local sec = S:section("my_cfg", "main")   -- UCI config, тип секції
 sec:make_primary()
 local o = sec:option("server"); o.maxlength = 255
 function o:validate(v) return #v > 0, "must not be empty" end
@@ -214,12 +214,12 @@ function S:PUT_after_commit_hook() os.execute("/etc/init.d/my reload") end
 return S
 ```
 
-→ `GET /api/<x>/config`, `GET|PUT /api/<x>/config/<id>`; ответы `{"success":true,"data":…}`.
-Доступны хуки `GET_*`, `POST_*`, `PUT_*`, `DELETE_*` (`_init_hook`, `_validate_hook`,
-`_before_commit_hook`, `_after_commit_hook`, `_after_data_hook` …) — полный список в
+→ `GET /api/<x>/config`, `GET|PUT /api/<x>/config/<id>`; відповіді `{"success":true,"data":…}`.
+Доступні хуки `GET_*`, `POST_*`, `PUT_*`, `DELETE_*` (`_init_hook`, `_validate_hook`,
+`_before_commit_hook`, `_after_commit_hook`, `_after_data_hook` …) — повний список у
 `vuci-examples/vuci-app-example-api/.../config_example.lua` дерева GPL.
 
-**FunctionService** — произвольные GET/действия/загрузка файлов:
+**FunctionService** — довільні GET/дії/завантаження файлів:
 
 ```lua
 local FunctionService = require("api/FunctionService")
@@ -231,58 +231,58 @@ local arg = a:option("arg"); arg.require = true
 return F
 ```
 
-Ошибки: `self:add_critical_error(code, "message", "field")` / `self:add_error(…)`,
-затем `return self:ResponseError()`. Модули `ubus` и `uci` (Lua) доступны через `require`.
+Помилки: `self:add_critical_error(code, "message", "field")` / `self:add_error(…)`,
+потім `return self:ResponseError()`. Модулі `ubus` та `uci` (Lua) доступні через `require`.
 
-`path.d`: `[ { "/<x>/{service_group}/{?sid}": "services/<x>" } ]` (путь без `/api`).
-`acl.d`: группа прав `"services/<x>"` с `read.api` / `write.api` — её же указывают в `menu.d` → `acls`.
+`path.d`: `[ { "/<x>/{service_group}/{?sid}": "services/<x>" } ]` (шлях без `/api`).
+`acl.d`: група прав `"services/<x>"` з `read.api` / `write.api` — її ж указують у `menu.d` → `acls`.
 
-Lua-файлы API при сборке минифицируются и компилируются в байткод LuaJIT
+Lua-файли API під час збирання мініфікуються і компілюються в байткод LuaJIT
 (`CONFIG_VUCI_COMPILE_LUA=y`).
 
 ### 4.2 UI (Vue 3)
 
-* Компоненты Teltonika: `tlt-card`, `tlt-button`, `tlt-form` (+ `custom-save`), `tlt-form-item-input`,
-  `tlt-form-model-item`, `tlt-upload`; привязанные к UCI: `vuci-form`, `vuci-typed-section`,
+* Компоненти Teltonika: `tlt-card`, `tlt-button`, `tlt-form` (+ `custom-save`), `tlt-form-item-input`,
+  `tlt-form-model-item`, `tlt-upload`; прив'язані до UCI: `vuci-form`, `vuci-typed-section`,
   `vuci-named-section`, `vuci-form-item-{input,switch,select,dummy}`.
-* `this.$axios` — уже авторизован JWT; `this.$t()` — перевод; `this.$spin()`; `this.$message.success/error()`.
-* `compile-app-gpl.sh` собирает каждый view из `Index` в отдельный плагин
-  `<View>_<md5>.js(.gz)` и подставляет суффикс в `menu.d` (поэтому в `menu.d` должен быть ровно один файл).
-* Нужен Node.js ≥ 20 на хосте сборки.
+* `this.$axios` — уже авторизований через JWT; `this.$t()` — переклад; `this.$spin()`; `this.$message.success/error()`.
+* `compile-app-gpl.sh` збирає кожен view з `Index` в окремий плагін
+  `<View>_<md5>.js(.gz)` і підставляє суфікс у `menu.d` (тому в `menu.d` має бути рівно один файл).
+* На хості збирання потрібен Node.js ≥ 20.
 
-Полный рабочий пример: `vuci-apps/vuci-app-rut260-hello-{api,ui}`.
+Повний робочий приклад: `vuci-apps/vuci-app-rut260-hello-{api,ui}`.
 
 ## 5. Package Manager
 
-`pm.json` рядом с Makefile главного пакета:
+`pm.json` поруч із Makefile головного пакета:
 
 ```json
 { "my-daemon": { "name": "my_daemon", "base_dep": "libfoo libbar" } }
 ```
 
-| Ключ | Значение |
+| Ключ | Значення |
 |---|---|
-| ключ объекта | имя главного ipk (для VuCI — `…-ui`) |
-| `name` | имя архива `<name>.tar.gz` и идентификатор в Package Manager |
-| `base_dep` | зависимости из `bin/packages/<arch>/base` (включая пакеты SDK), не входящие в прошивку |
-| `packages_dep` | зависимости из feed `packages` |
+| ключ об'єкта | ім'я головного ipk (для VuCI — `…-ui`) |
+| `name` | ім'я архіву `<name>.tar.gz` та ідентифікатор у Package Manager |
+| `base_dep` | залежності з `bin/packages/<arch>/base` (включно з пакетами SDK), яких немає в прошивці |
+| `packages_dep` | залежності з feed `packages` |
 | `vuci_dep` | API-пакет VuCI |
-| `third_party` | `true` — подписывать как сторонний |
+| `third_party` | `true` — підписувати як сторонній |
 
-Зависимости, которые уже есть в прошивке (`=y` в `.config`), автоматически пропускаются.
+Залежності, які вже є в прошивці (`=y` у `.config`), автоматично пропускаються.
 
 ```sh
 ./rsdk build my-daemon
 ./rsdk pm my-daemon          # → out/<ver>/my_daemon.tar.gz
 ```
 
-Загрузка: WebUI → System → Package Manager → Upload (пакет «Unauthorized» — подписан вашим ключом,
-подтвердите установку) или `python tools/rutapi.py pm-upload out/<ver>/my_daemon.tar.gz`.
+Завантаження: WebUI → System → Package Manager → Upload (пакет «Unauthorized» — підписаний вашим ключем,
+підтвердьте встановлення) або `python tools/rutapi.py pm-upload out/<ver>/my_daemon.tar.gz`.
 
-## 6. Цикл разработки
+## 6. Цикл розробки
 
 ```sh
-./rsdk new c my-daemon          # или shell | lua | vuci
+./rsdk new c my-daemon          # або shell | lua | vuci
 $EDITOR packages/my-daemon/src/main.c
 ./rsdk build my-daemon          # → out/00.07.24.8/my-daemon_0.1.0-1_mipsel_24kc.ipk
 ./rsdk deploy my-daemon --host 192.168.1.1
@@ -290,12 +290,12 @@ $EDITOR packages/my-daemon/src/main.c
 ./rsdk remove my-daemon
 ```
 
-Чек-лист перед релизом пакета:
+Чек-лист перед релізом пакета:
 
-- [ ] `PKG_VERSION`/`PKG_RELEASE` увеличены;
-- [ ] `conffiles` перечислены (иначе обновление затрёт настройки пользователя);
-- [ ] ничего не пишет во flash периодически;
-- [ ] размер ipk + зависимостей укладывается в свободное место (`df -h /overlay` на роутере);
-- [ ] собран из GPL той же версии, что на целевых роутерах;
-- [ ] сервис корректно стартует после перезагрузки и после `opkg remove` ничего не остаётся
-  (при необходимости `postrm`/`prerm`: `define Package/<name>/prerm`).
+- [ ] `PKG_VERSION`/`PKG_RELEASE` збільшено;
+- [ ] `conffiles` перелічено (інакше оновлення зітре налаштування користувача);
+- [ ] ніщо не пише у flash періодично;
+- [ ] розмір ipk + залежностей вкладається у вільне місце (`df -h /overlay` на маршрутизаторі);
+- [ ] зібрано з GPL тієї самої версії, що на цільових маршрутизаторах;
+- [ ] сервіс коректно стартує після перезавантаження, а після `opkg remove` нічого не лишається
+  (за потреби `postrm`/`prerm`: `define Package/<name>/prerm`).

@@ -1,0 +1,615 @@
+/* NetToolBox design tokens. Direction: exact, calm, hands-on; a rack of gear at night.
+   Graphite neutrals, one teal accent (the TeltoBox brand colour), LEDs for live state. */
+
+:root {
+  color-scheme: dark;
+
+  --bg-deep: #0f0f10;
+  --bg: #141415;
+  --surface: #19191b;
+  --raised: #232325;
+  --nav-active: #232325;
+  --border: rgb(237 237 237 / 0.08);
+  --border-strong: rgb(237 237 237 / 0.14);
+
+  --text: #ededed;
+  --text-2: #a1a1a6;
+  --text-3: #85858b;
+
+  --accent: #3cc0cf;
+  --accent-ink: #0b2a2e;
+  --accent-soft: rgb(60 192 207 / 0.12);
+
+  --positive: #4cc38a;
+  --negative: #e5484d;
+  --warning: #e3a33b;
+
+  --font: 'IBM Plex Sans', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --fast: 140ms;
+  --mid: 200ms;
+
+  --r-control: 8px;
+  --r-card: 12px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg-deep: #f4f4f5;
+    --bg: #fafafa;
+    --surface: #ffffff;
+    --raised: #f4f4f5;
+    --nav-active: #ffffff;
+    --border: rgb(23 23 23 / 0.08);
+    --border-strong: rgb(23 23 23 / 0.14);
+    --text: #171717;
+    --text-2: #525252;
+    --text-3: #737373;
+    --accent: #0e7d8b;
+    --accent-ink: #ffffff;
+    --accent-soft: rgb(14 125 139 / 0.1);
+    --positive: #16a34a;
+    --negative: #dc2626;
+    --warning: #b45309;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 400 14px/20px var(--font);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+#app {
+  height: 100%;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+code,
+.mono {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.muted {
+  color: var(--text-2);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--raised);
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--r-control);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  transition:
+    background-color var(--fast) var(--ease),
+    border-color var(--fast) var(--ease),
+    transform var(--fast) var(--ease);
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+button.primary {
+  background: var(--text);
+  color: var(--bg);
+  border-color: transparent;
+  font-weight: 500;
+  height: 36px;
+  justify-content: center;
+}
+
+button.quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-2);
+}
+
+button.quiet:hover:not(:disabled) {
+  background: var(--raised);
+  color: var(--text);
+}
+
+input {
+  font: inherit;
+  color: var(--text);
+  height: 36px;
+  padding: 0 12px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  transition: border-color var(--fast) var(--ease);
+}
+
+input:hover {
+  border-color: var(--border-strong);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+input:focus-visible {
+  outline-offset: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
+
+/* Shared page parts (used by every page) */
+.page {
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 1504px;
+  width: 100%;
+}
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 60px;
+}
+.page-head .titles {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.page-head h1 {
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 500;
+}
+.page-head .actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  padding: 20px;
+}
+.card-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 20px;
+}
+.card-head h2 {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.card-head p {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.stat .label {
+  color: var(--text-2);
+  font-size: 13px;
+}
+.stat .figure {
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stat .note {
+  color: var(--text-3);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.facts {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.facts > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-height: 36px;
+  border-top: 1px solid var(--border);
+}
+.facts > div:first-child {
+  border-top: none;
+}
+.facts dt {
+  color: var(--text-2);
+  flex: none;
+}
+.facts dd {
+  margin: 0;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.facts > .long {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  padding: 8px 0;
+}
+.facts > .long dd {
+  flex: 1 1 100%;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Tables: header, rows, hover, selection and keyboard focus each read apart. */
+.table-wrap {
+  position: relative; /* hidden labels inside must scroll with it, not stretch the page */
+  overflow-x: auto;
+}
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+table.data th {
+  text-align: left;
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--text-3);
+  height: 36px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+table.data td {
+  height: 44px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+table.data tr:last-child td {
+  border-bottom: none;
+}
+table.data .num {
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+table.data th.num {
+  font-family: inherit;
+}
+table.data tbody tr.click {
+  cursor: pointer;
+  transition: background-color var(--fast) var(--ease);
+}
+table.data tbody tr.click:hover {
+  background: var(--raised);
+}
+table.data tbody tr.selected {
+  background: var(--accent-soft);
+}
+table.data tbody tr:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* A row of filters and actions above a table */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.toolbar .grow {
+  flex: 1 1 200px;
+  max-width: 320px;
+}
+.toolbar .spacer {
+  flex: 1;
+}
+.toolbar button,
+.toolbar select {
+  height: 36px;
+}
+select {
+  font: inherit;
+  color: var(--text);
+  padding: 0 8px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+}
+.toolbar .check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+}
+.toolbar .check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+
+/* Only for screen readers */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Two or three views of the same list */
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+}
+.segmented button {
+  height: 30px;
+  padding: 0 10px;
+  border-color: transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+  gap: 6px;
+}
+.segmented button[aria-pressed='true'] {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+.segmented span {
+  font: 400 12px var(--mono);
+  color: var(--text-3);
+}
+.segmented span.warn {
+  color: var(--warning);
+}
+
+/* A dialog with a form: head, body, foot */
+dialog.sheet {
+  width: min(560px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.35);
+}
+dialog.sheet::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+dialog.sheet h2 {
+  padding: 24px 24px 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 500;
+}
+dialog.sheet .body {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+dialog.sheet .field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+dialog.sheet .field > span,
+dialog.sheet .field > label {
+  font-weight: 500;
+}
+dialog.sheet select {
+  height: 36px;
+}
+dialog.sheet small {
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 16px;
+}
+dialog.sheet .check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+dialog.sheet .check input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+dialog.sheet .error {
+  color: var(--negative);
+}
+/* The buttons, and what came of pressing one, stay in sight when the form is longer than the window */
+dialog.sheet .foot {
+  position: sticky;
+  bottom: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+dialog.sheet .foot > p {
+  padding: 16px 24px 0;
+  overflow-wrap: anywhere;
+}
+dialog.sheet footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 24px;
+}
+dialog.sheet footer .spacer {
+  flex: 1;
+}
+
+.empty {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 64px 24px;
+  color: var(--text-2);
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 2px;
+}
+
+/* A link that looks like a button */
+a.button {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--r-control);
+  border: 1px solid var(--border-strong);
+  background: var(--raised);
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+a.button:hover {
+  border-color: var(--text-3);
+}
+
+button.danger {
+  color: var(--negative);
+}
+
+@media (max-width: 1100px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .page {
+    padding: 24px 16px;
+  }
+  /* The title gets the whole width; the actions go below it. */
+  .page-head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .page-head .titles {
+    flex: 1 1 100%;
+  }
+  .page-head .actions {
+    flex-wrap: wrap;
+  }
+}
+
+/* In a floating window it is the window's width that counts. */
+@container (max-width: 640px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Segmented switch: links or buttons, one of them on. */
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surface);
+}
+.seg > a,
+.seg > button {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+.seg > a:hover,
+.seg > button:hover {
+  color: var(--text);
+}
+.seg > a.on,
+.seg > button.on {
+  background: var(--raised);
+  color: var(--text);
+}

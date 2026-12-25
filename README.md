@@ -1,153 +1,307 @@
-<p align="center">
-  <img src="docs/assets/banner.png" alt="TeltoBox: a WinBox-style desktop client for Teltonika RutOS routers" width="100%">
-</p>
+<p align="center"><img src="branding/nettoolbox-horizontal.svg" alt="NetToolBox" width="420"></p>
 
-**TeltoBox** is a desktop app for managing Teltonika routers that run RutOS (RUTX, RUT2xx, RUT9xx, TRB and others),
-in the spirit of MikroTik's WinBox. You connect to a router and work in one native window. All of the router's
-settings are in a sidebar menu, live status refreshes in place, and the whole fleet is a tab away. No browser
-tabs, and no logging in to each WebUI separately.
+**NetToolBox** — моніторинг і керування мережами, зібраними з обладнання різних виробників: насамперед Teltonika,
+MikroTik та Ubiquiti, а далі — будь-що, що підтримує SNMP. Одне вікно для окремого пристрою (у дусі WinBox) і огляд
+усього парку для великих мереж.
 
-Settings pages are not written by hand. TeltoBox downloads Teltonika's official OpenAPI specification for the
-router's exact model and firmware, then builds every page of the WebUI menu from it. That is a few hundred pages
-on a typical router (385 on a RUT260), with the same fields, help texts, dependencies and validation as the WebUI.
+Це одна програма, яка працює у двох режимах, з однаковим інтерфейсом і однаковими можливостями:
 
-Runs on Windows and Linux. Written in C++ with Qt 6.
+| | Як запустити | Для кого |
+|---|---|---|
+| **Десктоп** | `nettoolbox` (`.exe` для Windows; `.deb`, `.rpm` або `.tar.gz` для Linux) | один інженер: власне вікно програми |
+| **Сервер** | `nettoolbox serve` або Docker-образ | моніторинг 24/7, кілька людей, будь-який браузер |
 
-## Screenshots
+## Стан проєкту
 
-| | |
-|---|---|
-| ![Router list](docs/screenshots/home.png) | ![Overview](docs/screenshots/overview.png) |
-| Saved routers with live online status and latency | Router overview: uptime, load, memory, signal, interfaces |
-| ![Mobile signal](docs/screenshots/mobile.png) | ![Port forwards](docs/screenshots/settings.png) |
-| Mobile signal: RSRP / SINR / RSRQ / RSSI and history | A settings page built from the router's API spec |
+| Що | Можливості | Перевірено |
+|---|---|---|
+| **Teltonika RutOS** | повна підтримка: огляд, інтерфейси, мобільний зв'язок, клієнти, журнал, SMS, облік трафіку, інструменти, термінал, сторінки налаштувань, знімки конфігурації, пакети, резервні копії та прошивка, плаваючі вікна | |
+| **MikroTik RouterOS** | огляд, інтерфейси, клієнти, сусіди, журнал, інструменти, термінал, перезавантаження, історія конфігурації з порівнянням, резервні копії, оновлення RouterOS, пакети, сторінки налаштувань, пошук пристроїв у мережі (MNDP) | RouterOS 6.49 і 7.24–7.26 (CHR) |
+| **Ubiquiti** | UniFi — моніторинг і керування через контролер; UISP — моніторинг через його сервер; радіо airMAX — моніторинг напряму | поки лише на імітаторах |
+| **Будь-який виробник через SNMP** | моніторинг і приймання трапів, версії 1, 2c і 3 | поки лише на імітаторах |
+| **Парк пристроїв** | сайти й теги, фільтри, перелік того, що потребує уваги, імпорт та експорт CSV; сповіщення з журналом, правилами й паузами — у Telegram, поштою, через webhook або ntfy; резервні копії за розкладом із винятками для сайтів і пристроїв, копії в теку та сповіщення про змінену конфігурацію; групові завдання (команди, перезавантаження, оновлення прошивки), які виконуються поетапно й стають на паузу, коли пристрої дають збій | |
+| **Експлуатація мережі** | карта мережі, шаблони конфігурації, оновлення прошивок у вікнах обслуговування, порівняння прошивок із відомими вразливостями, перевірка сервісів, відкритих в інтернет, приймання журналів пристроїв, звіти й політика | |
+| **Сервер** | користувачі з ролями, другий фактор, журнал дій | |
 
-## Features
+План розробки — у [docs/architecture.md](docs/architecture.md), дослідження, на якому він ґрунтується, — у
+[docs/research.md](docs/research.md).
 
-**One window, like WinBox.** The router list and the routers you connect to share one window. Several routers
-can stay connected at the same time, and you switch between them in one click. Pages open as tabs, or as
-floating windows that you can move, snap and tile.
-
-**Every settings page.** The sidebar holds the router's own menu: Status, Network, Services, System. Quick
-search (Ctrl+K) finds pages by title or by field name ("MTU", "APN", "Listen port").
-- **Lists**: firewall rules, port forwards and the like. Enable, disable, copy or delete several entries at
-  once, and export or import them as JSON to move them to another router.
-- **Changes**: only the fields you changed are sent, and errors from the router appear next to the field they
-  belong to.
-
-**Monitoring.**
-- **Overview** and **Interfaces**: live traffic rates and graphs.
-- **Mobile**: signal quality and history.
-- **Clients**: DHCP, ARP and a network scan merged into one list, with Wake on LAN.
-- **SMS**: inbox, reply, send.
-- **Data usage**: per modem and SIM.
-- **Events log**: groups, search and follow mode.
-
-**Tools.**
-- **Diagnostics**: ping, traceroute and DNS lookup run *on the router*, plus a speed test.
-- **SSH terminal**: built into the app (xterm emulator, colours, `top` / `vi` work).
-- **Backup & Firmware**: one-click backups, optionally encrypted, and restore. Firmware updates from
-  Teltonika's server or from a file, with progress.
-- **Snapshots**: save the whole configuration, compare it with the router later, restore selected changes.
-- **Packages**: install, update and remove RutOS packages.
-
-**Fleet.**
-- **Status table**: every saved router in one table with state, model, firmware, available updates, uptime,
-  load, memory and signal.
-- **Organisation**: groups, and an inventory export (serial, MAC, IMEI, ICCID) to CSV.
-- **Alerts**: router offline, weak signal, restarted, new firmware; shown as tray notifications.
-- **Bulk actions**: firmware update, reboot and snapshot on many routers at once.
-- **Daily jobs**: scheduled backups and snapshots, with "configuration changed" detection.
-
-**Careful with credentials.** Saved passwords are encrypted for the current user: DPAPI on Windows, the
-desktop keyring (Secret Service) on Linux. Connections to routers never go through a system proxy.
-
-## Download
-
-Packages are attached to [Releases](../../releases):
-
-| File | For |
-|---|---|
-| `TeltoBox-<version>-win64.exe` | Windows 10 / 11, a single file like `winbox.exe`, nothing to install |
-| `TeltoBox-<version>-win64.zip` | Windows, portable folder |
-| `TeltoBox-<version>-x86_64.AppImage` | any Linux from about 2022 on (glibc 2.34+): Ubuntu 22.04+, Debian 12+, Fedora, Arch, openSUSE, Mint; `chmod +x` and run |
-| `teltobox-<version>-1.x86_64.rpm` | Fedora (`sudo dnf install ./teltobox-*.rpm`) |
-| `teltobox-<version>-x86_64.tar.gz` | Fedora-like systems with Qt 6 installed |
-
-The router needs RutOS 7.x (it has the JSON API). The first time TeltoBox meets a new model or firmware it
-downloads that API specification (about 3.5 MB) from Teltonika's developer site, so the PC needs internet once.
-After that the specification comes from a local cache.
-
-## Quick start
+## Запуск
 
 ```sh
-teltobox                                   # router list
-teltobox 192.168.1.1 admin <password>      # connect straight away, like winbox.exe
-teltobox --open mobile,interfaces 192.168.1.1 admin <password>
-teltobox --theme light                     # system (default) | dark | light
+nettoolbox                      # десктоп: вікно програми (WebView2 у Windows, WebKitGTK у Linux)
+nettoolbox --browser            # десктоп, але у веббраузері
+nettoolbox serve                # сервер на :8080; як створити першого адміністратора, сказано в журналі
+nettoolbox serve --listen 127.0.0.1:9000 --data ./data
 ```
 
-No router at hand? `rutos-mock` is a fake RutOS API that serves every path of a real specification, with a
-live signal, traffic, SMS, firmware updates and restarts. It comes in the Windows zip and is built with the
-sources on Linux.
+У Linux власне вікно мають файли зі словом `desktop` у назві, `.deb` та `.rpm`; звичайний бінарний файл призначений для
+серверів і замість вікна відкриває браузер:
 
 ```sh
-rutos-mock --port 8080
-teltobox --http 127.0.0.1:8080 admin admin01
+sudo apt install ./nettoolbox_0.1.0_amd64.deb      # Debian 12+, Ubuntu 22.04+: WebKitGTK встановиться разом із програмою
+sudo dnf install ./nettoolbox-0.1.0-1.x86_64.rpm     # Fedora; в openSUSE: zypper install --allow-unsigned-rpm
+tar xzf nettoolbox-0.1.0-linux-amd64-desktop.tar.gz && ./nettoolbox-0.1.0/install.sh    # інші системи, права root не потрібні
 ```
 
-## Build from source
+`install.sh` додає програму та її значок у меню, підказує, в якому пакеті є WebKitGTK, якщо його бракує (доти
+використовується браузер), і прибирає все назад із ключем `--uninstall`.
+
+```sh
+docker compose up -d
+docker compose logs nettoolbox | grep "access token"
+```
+
+Відкрийте сторінку та введіть токен доступу разом з іменем і паролем: так створюється перший адміністратор, після чого
+токен більше нічого не відкриває. Інших користувачів додають у System → Users:
+
+| Роль | Що може |
+|---|---|
+| Viewer | бачити стан, трафік, клієнтів, журнал, сповіщення та перелік резервних копій |
+| Operator | також працювати з пристроями: налаштування, термінал, інструменти, повідомлення, резервні копії, прошивка, завдання, шаблони, паузи сповіщень |
+| Administrator | також вирішувати, за якими пристроями й з якими обліковими даними стежити, задавати розклади, правила й канали сповіщень, керувати користувачами, читати журнал дій |
+
+Користувачам із ролями Viewer та Operator можна залишити доступ лише до пристроїв певних сайтів. Кожен може ввімкнути
+другий фактор (застосунок-автентифікатор) у System → Account. Журнал того, хто що робив, — у System → Activity та у файлі
+`<data>/audit.jsonl`. У десктопній програмі облікових записів немає: хто сидить за комп'ютером, той і адміністратор.
+
+Ніхто більше не може увійти? Зупиніть сервер і задайте адміністратору новий пароль:
+
+```sh
+nettoolbox passwd NAME --data ./data
+docker compose stop nettoolbox && docker compose run --rm nettoolbox passwd NAME
+```
+
+Налаштування сервера: `NTB_LISTEN` (типово `:8080`), `NTB_DATA` (у Docker — `/data`), `NTB_TOKEN` (власний токен доступу
+замість згенерованого). Якщо сервер доступний з-поза вашої локальної мережі, поставте перед ним зворотний проксі з TLS і
+задайте `NTB_TRUST_PROXY=1`: тоді журнал дій і пауза після неправильних паролів орієнтуються на адресу з
+`X-Forwarded-For`. Без проксі цього не вмикайте, інакше будь-хто зможе видати себе за будь-яку адресу.
+
+У Windows exe-файл є графічною програмою (щоб під час запуску не блимало вікно консолі), тому термінал не чекає на її
+завершення. Серверний режим запускайте так: `Start-Process nettoolbox.exe serve -NoNewWindow -Wait`, або
+скористайтеся Docker-образом.
+
+### UniFi
+
+Додайте консоль (UDM, Cloud Gateway, Cloud Key) або власний Network Server як пристрій типу Ubiquiti UniFi Network, а
+потім на його вкладці Devices виберіть, які шлюзи, комутатори й точки доступу додати до списку. Окремі облікові дані їм
+не потрібні: NetToolBox питає контролер. Якщо контролер не відповідає, це одна проблема, а не окрема для кожного
+пристрою за ним.
+
+Підходить локальний обліковий запис без другого фактора або ключ API. Під час додавання назви сайтів UniFi можна
+замінити на ті, якими ви користуєтеся тут.
+
+Звідси можна перезапустити пристрій, установити прошивку, яку пропонує контролер (по одному або завданням), вимкнути чи
+ввімкнути живлення портів PoE або перезапустити те, що від них живиться, змусити пристрій блимати, щоб його знайти,
+перепідключити, заблокувати й розблокувати клієнтів, читати журнал і зберігати резервні копії контролера (`.unf`, вручну
+або за розкладом). Відновлення з такої копії, налаштування мереж і Wi-Fi та оновлення UniFi OS на консолі виконуються на
+сторінках самого UniFi. Обліковий запис лише для перегляду отримає на все це зрозумілу відмову.
+
+### UISP
+
+Додайте сервер UISP як пристрій (для хмарного UISP — ім'я, що закінчується на `.uisp.com`), а потім на його вкладці
+Devices виберіть, що додати до списку. Пристрої в клієнтів показані окремо й не вибрані, доки ви їх не позначите.
+NetToolBox показує стан кожного пристрою, його порти, радіолінію із сигналом, пропускною здатністю та відстанню, станції
+точки доступу, сусідів на карті UISP і журнал, а також може його перезапустити. Налаштування, прошивки й резервні копії
+залишаються на сторінках самого UISP.
+
+Підходить токен API (Settings, Users, API tokens; для всього, крім перезапуску, досить токена лише для читання) або
+обліковий запис сервера без другого фактора.
+
+### airOS
+
+Радіо airMAX (airOS 8, а також airOS 6 і 5) можна додавати й окремо, з власною адресою та обліковими даними, якщо
+сервера UISP немає: стан, сигнал, пропускна здатність і довжина лінії, станції з рівнем сигналу, порти з трафіком, радіо
+на іншому кінці, термінал через SSH і перезапуск. Налаштування, прошивки й резервні копії залишаються в самій airOS.
+Деякі версії airOS 6 не повідомляють обсяг трафіку або станції; тоді NetToolBox нічого на їхньому місці не показує. Для
+старого радіо без HTTPS вимкніть **HTTPS** у його формі: пароль тоді передається незахищеним.
+
+### Будь-який пристрій через SNMP
+
+Те, для чого немає власного драйвера (комутатори, принтери, сервери, ДБЖ, маршрутизатори інших виробників), додається як
+**Any vendor SNMP**: версії 1, 2c і 3, остання — з підписом (MD5, SHA, SHA-2) та шифруванням (DES, AES). NetToolBox лише
+читає, тому дайте йому community або користувача з правом тільки на читання.
+
+- Назва, виробник, модель, серійний номер і прошивка; час роботи, процесор, пам'ять і температура; порти з описами, адресами, швидкістю та трафіком; сусіди за LLDP і CDP, завдяки чому пристрій потрапляє й на карту; а також який клієнт на якому порту — за таблицею MAC-адрес та ARP. Сторінка з'являється лише тоді, коли пристрій має що на ній показати.
+- Процесора, пам'яті й температури комутаторів у стандартних таблицях немає. NetToolBox знає, де їх зберігають Cisco, HP, Huawei, H3C, Juniper, Fortinet, TP-Link, MikroTik і Synology; для інших може стояти риска.
+- Віддавайте перевагу v3 з підписом і шифруванням. У версіях 1 і 2c усе, зокрема й community, передається відкритим текстом.
+- Якщо community або версія неправильні, пристрій мовчить, тож це виглядає так само, як вимкнений пристрій.
+- Порти, швидші за 1 Гбіт/с, враховуються лише тоді, коли пристрій має 64-бітні лічильники, а версія 1 їх передати не може.
+
+### Пошук пристроїв
+
+**Find devices** опитує мережі комп'ютера, на якому працює NetToolBox: MikroTik — через MNDP (UDP 5678), Ubiquiti — через
+її власний протокол виявлення (UDP 10001), усе інше — через SNMP (UDP 161). Для SNMP кожну адресу локальних мереж
+розміром до 1024 адрес питають, хто вона, з community `public`, а також про її ідентифікатор SNMP v3, для якого облікові
+дані не потрібні. Якщо це може когось стривожити, вимкніть опитування змінною `NTB_SNMP_SCAN=off`. Радіо airMAX, консолі
+UniFi та маршрутизатори MikroTik можна додати просто зі списку; для інших пристроїв Ubiquiti підказується, який сервер
+додати. У Docker для цього потрібен `network_mode: host`.
+
+### Карта мережі
+
+**Map** показує, що з чим з'єднано. Малювати її не потрібно: кожні 5 хвилин пристрої питають про сусідів, яких вони чують (MikroTik: MNDP, LLDP і CDP; UniFi та UISP: те, що знають їхні контролери; airOS: радіолінія; через SNMP: LLDP і CDP), а кабелі визначаються з того, хто кого чує на якому порту. Простий комутатор між ними показано як «Shared network».
+
+- Червоний: пристрій на лінії не відповідає. Жовтогарячий: сусіда більше не чути (зберігається 7 днів) або порт завантажений понад 80%.
+- Пунктирна рамка — це сусід, якого немає у списку; адміністратор може додати його просто з карти.
+- Оператори можуть намалювати зв'язок, про який пристрої не повідомляють (тунель, лінія провайдера), приховати сусіда або зв'язок і розставити карту вручну. Усе це однакове для всіх.
+- Маршрутизатори Teltonika не надають списку сусідів, тож вони є на карті, коли їхній LLDP чує сусід або коли зв'язок намальовано.
+
+### Шаблони
+
+**Templates** описують, якими мають бути налаштування пристроїв. Візьміть їх із добре налаштованого пристрою (сервери часу, DNS, SNMP, правила фаєрвола), виберіть, для яких пристроїв вони призначені (усі певного типу, сайти, теги або окремі за назвою), і NetToolBox порівнюватиме пристрої з ними щодня, щогодини або лише на вимогу. Працює для MikroTik і Teltonika.
+
+- Мають значення лише налаштування, названі в шаблоні. Пристрій, який відрізняється, стає сповіщенням; на його сторінці в шаблоні видно, що має бути і що є.
+- Нічого не змінюється, доки ви цього не скажете. «Bring to it» — таке саме завдання, як інші: спершу резервна копія, потім один пристрій, далі десята частина, далі решта, з паузою, якщо якийсь дав збій. Кожен пристрій порівнюється ще раз до і після.
+- Для списку (правила фаєрвола, VLAN) ви вказуєте, за якими полями впізнавати запис, чи важливий порядок і чи дозволені інші записи. З «No other entries» зайві видаляються.
+- `{{name}}`, `{{site}}` і `{{host}}` у значенні замінюються на дані кожного пристрою.
+- Не охоплено: паролі, яких пристрій не показує, обліковий запис, з яким входить NetToolBox, порядок записів у Teltonika та списки Teltonika, що належать запису іншого списку.
+
+### Оновлення та вікна обслуговування
+
+**Updates** показує, на яких пристроях стара прошивка. Кожен раз на добу (або кожні 6 годин, щотижня, лише на вимогу) питають, що пропонує його власний сервер оновлень. Працює для MikroTik, Teltonika та UniFi. Нічого не встановлюється, доки ви не виберете пристрої та не натиснете Update; це створює таке саме завдання, як інші.
+
+- Адміністратор задає в **Maintenance windows**, у які години можна працювати на сайті: дні, початок, кінець (може бути після опівночі) і сайти. Вікно без сайтів діє для всіх сайтів, не названих у жодному іншому. Години рахуються за годинником комп'ютера, на якому працює NetToolBox; у Docker задайте `TZ`.
+- Будь-яке завдання може чекати на вікна. Роботу з пристроєм починають, лише поки вікно його сайту відкрите й до кінця лишається понад 15 хвилин. Що не встигли, чекає наступного вікна — стільки ночей, скільки знадобиться. Оновлення, завантажене запізно, не встановлюється: наступного разу його завантажать знову.
+- Оновлення та перезапуски йдуть у порядку мережі: спершу те, що комутатор живить або з'єднує, потім сам комутатор, останнім — шлюз, і ніколи обидва одразу. Порядок береться з карти: PoE, яке віддає порт (MikroTik, UniFi), аплінк-порти та те, який пристрій є шлюзом для інших. Якщо нічого з цього не відомо, програма лише стежить, щоб із двома з'єднаними пристроями не працювали одночасно.
+- Поки комутатор перезапускається, пристрої за ним перші 10 хвилин не викликають сповіщень. Вікно також може затримувати надсилання всіх сповіщень своїх сайтів: вони записуються, а те, що не минуло до кінця вікна, надсилається тоді.
+
+### Відомі вразливості
+
+**Updates → Vulnerabilities** порівнює прошивку кожного пристрою MikroTik, Teltonika та Ubiquiti з публічним переліком вразливостей (CVE) [National Vulnerability Database](https://nvd.nist.gov/). Видно, скільки їх відомо для версії на пристрої, наскільки серйозна найгірша, які використовують в атаках (перелік CISA), у якій версії виправлено кожну і що лишиться після оновлення, яке пропонує виробник.
+
+- Перелік завантажується раз на добу для виробників, які у вас є. Назовні йдуть лише назви виробників; версії та пристрої порівнюються тут. `NTB_NVD_URL` задає дзеркало; діють звичайні налаштування проксі (`HTTPS_PROXY`).
+- Порівнюється лише версія. Чи ввімкнений вразливий сервіс, для MikroTik і Teltonika підкаже сусідня вкладка **Open services**. Якщо вразливість для вас неважлива, відкладіть її з поясненням для одного пристрою або для всіх: вона більше не рахуватиметься.
+- У деяких записах не сказано, яких версій вони стосуються. Вони стоять окремо, під «more to read yourself», і не рахуються. Для багатьох новіших записів NVD ще не перевірила версії; тоді беруться дані виробника або того, хто знайшов вразливість, і про це сказано.
+- Сповіщення **Vulnerable firmware** надходить, коли вразливість використовують в атаках або її оцінка 9 чи вища (поріг задається в правилах сповіщень), і ще раз, коли додається нова.
+- Вразливість, про яку ніхто не повідомив, тут знайти неможливо. «None known» не означає «безпечно».
+
+This product uses data from the NVD API but is not endorsed or certified by the NVD. (Цей продукт використовує дані з
+NVD API, але не схвалений і не сертифікований NVD.)
+
+### Відкриті сервіси
+
+**Updates → Open services** показує, які входи на пристрій увімкнені та хто може до них дістатися: Telnet, FTP, вебсторінки, SSH, WinBox, API, SNMP, а на MikroTik також DNS-сервер, проксі, сервер тесту швидкості та SMB. Працює для MikroTik і Teltonika. Пристрої UniFi, UISP та airMAX не повідомляють цього відомим нам способом.
+
+- Це визначається з налаштувань, щогодини або кнопкою **Look now**. Ззовні нічого не пробують. Для MikroTik враховуються правила фаєрвола (raw та input, IPv4 і IPv6), списки інтерфейсів і адреси, дозволені для сервісу; для Teltonika — перемикачі віддаленого доступу, зони та правила трафіку.
+- Червоне — те, до чого може дістатися будь-хто з інтернету і що там небезпечне: паролі без шифрування, SNMP версій 1 і 2, DNS-сервер або проксі для всіх. На жовте варто глянути: SSH або WinBox, відкриті в інтернет, Telnet або FTP усередині мережі, SNMP community «public».
+- Якщо так і має бути, відкладіть це з поясненням для одного пристрою або для всіх. Воно знову рахуватиметься, щойно доступ отримає ширше коло.
+- Сповіщення **Open to the internet** надходить для червоних і ще раз, коли додається нове.
+- Чого тут не видно: порти, прокинуті на пристрої за маршрутизатором, те, що блокує провайдер або інший маршрутизатор попереду, і хто саме є в списку адрес. Якщо правило фаєрвола неможливо оцінити, відповідь буде «можливо», і сповіщення вона не викликає. MikroTik без власної публічної адреси вважається недосяжним з інтернету.
+
+### Журнали пристроїв
+
+**Logs → Receiving** вмикає приймання syslog (UDP і TCP, порт 514, якщо не вибрано інший) та SNMP-трапів (UDP 162). Обидва вимкнені, доки їх не ввімкне адміністратор. На сторінці сказано, як змусити пристрої MikroTik, Teltonika, UniFi та airMAX надсилати журнал; для MikroTik вона складає команди й може виконати їх одразу на багатьох маршрутизаторах.
+
+- Повідомлення зберігаються 30 днів і до 500 МБ, найстаріші видаляються першими; обидва обмеження можна змінити. Шукати можна за пристроєм, текстом, рівнем і часом, а результат зберегти як CSV. Показано час, коли повідомлення надійшло, а не час за годинником пристрою.
+- Зберігаються лише повідомлення пристроїв зі списку. Пристрій упізнають за MAC, адресою або назвою, якщо кілька мають спільну адресу (за NAT). Інші відправники перелічені на тій самій сторінці.
+- **Alerts on texts** створює сповіщення, коли в повідомленні є певний текст, наприклад «login failure», або певний рівень. Після цього пристрій не викликає нового сповіщення за цим текстом стільки часу, скільки ви задасте.
+- Понад 100 повідомлень за секунду від одного пристрою не зберігаються (короткий сплеск — до 3000); сторінка показує, скільки пропущено.
+- **SNMP traps** версій 1, 2c і 3 перекладаються словами («Port Gi1/0/5 (Printer) is down», «UPS: runs on battery») і зберігаються в тому самому журналі як програма `trap`. Трап, для якого NetToolBox не має слів, показано з його номером і текстами в ньому. Версія 3 читається для пристроїв, за якими стежать через SNMP v3, з тим самим користувачем, і лише як traps, а не informs. Трап, який не вдалося прочитати, вказано на тій самій сторінці з причиною.
+- Коли падає порт, за яким карта знає інший пристрій зі списку, одразу надходить сповіщення **Port to another device down**; воно минає, коли порт знову піднявся, навіть якщо сам трап загубився. Порти до комп'ютерів і принтерів, яких ніхто не додавав, сповіщень не викликають; для них додайте текст «is down» в Alerts on texts.
+- Windows може мати власну службу SNMP Trap на порту 162. Тоді сторінка повідомить, що порт зайнятий: зупиніть ту службу або виберіть інший порт.
+- Syslog та SNMP-трапи версій 1 і 2c не мають ні паролів, ні шифрування: будь-хто, хто дістанеться до порту, може надсилати повідомлення від імені пристрою. Тримайте порт у своїй мережі або VPN. TLS не підтримується.
+- У Docker порт треба опублікувати (див. `compose.yaml`). Docker Desktop приховує адресу відправника, тому там пристрої розрізняються лише за MAC і назвою. У Linux без Docker порт нижче 1024 потребує прав root або `CAP_NET_BIND_SERVICE`. У брандмауері Windows, можливо, доведеться дозволити цей порт.
+
+### Звіти
+
+**Reports** показує, як працювали пристрої за тиждень, місяць або будь-які дні: доступність, відмови, перезапуски, трафік через порт до решти мережі, сповіщення, змінені прошивки та що треба зробити зараз. Звіт може стосуватися одного сайту. Користувачі з доступом лише до певних сайтів бачать тільки їх.
+
+- **Save report** дає один HTML-файл, який відкривається будь-де й друкується в PDF із браузера. **CSV** містить таблицю пристроїв.
+- **Sending** (для адміністраторів) надсилає звіт після кожного дня, тижня або місяця файлом через канал сповіщень — пошту чи Telegram. Якщо надіслати не вдалося, спроба повторюється; після довшої перерви надсилається лише останній період.
+- Історія починається з цієї версії та зберігається 400 днів. Враховується лише час, коли NetToolBox працював і міг опитувати пристрої. У звіті сказано, яку частину часу це становило, тож для цілодобових показників запускайте сервер.
+- Час недоступності у вікні обслуговування показано окремо; він не рахується ні як робота, ні як відмова.
+- Доступність відсікається, а не округлюється: 100% означає, що жодної відмови не зафіксовано.
+- Трафік відомий там, де пристрій повідомляє, який порт веде назовні. Teltonika цього не робить, тому там риска.
+
+### Політика
+
+**Reports → Policy** порівнює всі пристрої з правилами, які ви задаєте один раз: сервіси, що мають бути вимкнені або закриті від інтернету, резервна копія не старша за стільки-то днів, нова прошивка встановлена за стільки-то днів, версія не нижча за вказану, немає серйозних вразливостей, налаштування збігаються з шаблонами. Правило може стосуватися лише певних сайтів або типів пристроїв. Правила задають адміністратори; результат бачать усі — для доступних їм пристроїв.
+
+- Якщо правил ще немає, **Start with these** додає п'ять, які підходять більшості мереж.
+- Пристрої для цього не опитуються: береться те, що вже знають Open services, Backups, Updates і Templates. Якщо даних немає або вони старші за 14 днів, відповідь — «cannot tell», а ніколи не «kept». Виявлене порушення лишається порушенням, доки не з'являться новіші дані.
+- Пристрій, якому дозволено порушувати правило, отримує виняток із поясненням. У звіті вказано й те, і те.
+- Те, що відкладено у відомих вразливостях, тут теж не рахується. А відкладені відкриті сервіси рахуються: правило суворіше, для нього зробіть виняток.
+- **Save report** дає один HTML-файл, щоб надіслати або надрукувати. Звіти з розділу Sending також містять політику.
+- Це не сповіщення: для них є правила сповіщень.
+
+## Збирання
+
+Потрібні Go 1.27+ і Node 24+.
 
 ```powershell
-# Windows: Qt 6.10 (MSVC 2022) + Visual Studio + Ninja
-cd qt
-./build.ps1              # build/Release/teltobox.exe
-./build.ps1 -Package     # portable zip in dist/
-./build.ps1 -Static      # single exe (needs a static Qt, see tools/build-static-qt.ps1)
+./build.ps1 -Linux        # Windows: вебінтерфейс, exe для Windows і все для Linux у dist/
+./build.ps1 -Docker       # + Docker-образ (Docker має бути запущений)
 ```
 
 ```sh
-# Fedora
-sudo dnf install gcc-c++ cmake ninja-build qt6-qtbase-devel qt6-qtsvg-devel qt6-qthttpserver-devel \
-                 libsecret-devel openssh-clients rpm-build
-cd qt
-./build.sh --test        # build and run all tests
-./build.sh --package     # .rpm and .tar.gz in dist/
-./build.sh --appimage    # universal AppImage in dist/ (needs Docker: built on AlmaLinux 9 with the official Qt)
+./build.sh --windows      # те саме на комп'ютері з Linux
 ```
 
-The details are in [qt/README.md](qt/README.md): every feature, where settings live, diagnostics, tests and the
-source layout.
+Компілятор C не потрібен, навіть для вікна в Linux: з `-tags desktop` програма шукає GTK і WebKitGTK під час запуску.
+`packaging/linux` створює `.deb`, `.rpm` та архів, зокрема й у Windows.
 
-## Repository
+На GitHub це робить `.github/workflows/build.yml` для кожної зміни: тести в Linux і Windows, збирання всіх файлів (розділ
+Artifacts на сторінці запуску), потім установлення пакетів на Ubuntu (amd64, arm64) і Fedora та запуск Docker-образу. Для
+релізу впишіть версію у `VERSION` і надішліть тег із такою самою назвою (`v0.1.0`): з'явиться чернетка релізу з файлами та
+їхніми контрольними сумами, яку треба переглянути й опублікувати вручну.
 
-| Folder | What |
+Додали, прибрали чи оновили залежність — після збирання інтерфейсу виконайте `go run ./packaging/licenses`: він оновлює
+`THIRD_PARTY_LICENSES.txt`, а перевірка на GitHub не пропустить застарілий.
+
+Розробка інтерфейсу з миттєвим оновленням: запустіть `nettoolbox serve` (порт 8080), потім `npm run dev` у `ui/`.
+
+## Структура репозиторію
+
+| Тека | Що в ній |
 |---|---|
-| [`qt/`](qt/) | TeltoBox, the Qt 6 / C++ app, its tests and `rutos-mock` |
-| [`rut260-sdk/`](rut260-sdk/) | SDK for writing your own RutOS packages for RUT260 / RUT2M: docs, build wrapper over Teltonika's GPL tree, sample packages, including Starlink telemetry with a WebUI page (docs in Russian) |
-| [`tauri/`](tauri/) | planned second implementation (Rust + web UI), not started |
-| [`docs/`](docs/) | screenshots and the README banner |
+| `cmd/nettoolbox` | точка входу: desktop / serve / passwd / healthcheck |
+| `cmd/routeros-mock` | лише для розробки: імітатор маршрутизатора MikroTik з RouterOS API (`go run ./cmd/routeros-mock`) або цілого парку з `--count`; `--spread` дає кожному власну адресу (від 127.0.1.1) і SSH; `--office` — невелика мережа, маршрутизатори якої чують один одного, для карти |
+| `internal/drivers/rutos` | драйвер Teltonika RutOS 7 (JSON API через HTTPS) |
+| `internal/drivers/routeros` | драйвер MikroTik RouterOS 6.43+ і 7; `api` — протокол RouterOS API, `rostest` — імітатор маршрутизатора |
+| `cmd/unifi-mock` | лише для розробки: імітатор консолі UniFi з двома сайтами (`go run ./cmd/unifi-mock`), Network Server з `--classic` або старішого з `--events` |
+| `internal/drivers/unifi` | драйвер UniFi Network, тобто контролера: один вхід, багато пристроїв; `unifitest` — імітатор контролера |
+| `cmd/uisp-mock` | лише для розробки: імітатор сервера UISP, провайдер із двома вежами (`go run ./cmd/uisp-mock --customers 300`) |
+| `cmd/airos-mock` | лише для розробки: імітатор радіо airMAX, airOS 8 або 6 з `--old` (`go run ./cmd/airos-mock --discovery 20001`) |
+| `internal/drivers/airos` | драйвер самих радіо airMAX; `airostest` — імітатор радіо |
+| `internal/drivers/uisp` | драйвер UISP, другого контролера; `uisptest` — імітатор сервера |
+| `cmd/snmp-mock` | лише для розробки: імітатор комутатора, сервера Linux і старого принтера з SNMP (`go run ./cmd/snmp-mock`); `/mock/trap?kind=down&port=5` змушує його надіслати трап |
+| `internal/drivers/snmp` | драйвер будь-якого пристрою з SNMP: стандартні таблиці й те, що деякі виробники зберігають деінде |
+| `internal/snmp` | протокол SNMP версій 1, 2c і 3, лише читання, і трапи, які надсилають пристрої; `snmptest` містить імітатори пристроїв |
+| `internal/drivers/nms` | спільне для драйверів контролерів: поблажливий розбір JSON, одна відповідь на багато пристроїв |
+| `cmd/ssh-mock` | лише для розробки: SSH-сервер з імітацією оболонки BusyBox (`go run ./cmd/ssh-mock`) |
+| `internal/server` | HTTP API, WebSocket для живих даних, вхід; в `access.go` сказано, для якої ролі призначена кожна адреса API |
+| `internal/users` | облікові записи, паролі, другий фактор і сеанси (`<data>/users.json`) |
+| `internal/audit` | журнал того, хто що робив (`<data>/audit.jsonl`) |
+| `internal/desktop` | вікно програми (WebView2, WebKitGTK) та запасний варіант із браузером |
+| `internal/instance` | один NetToolBox на теку даних; повторний запуск показує перший |
+| `internal/snapshots` | знімки конфігурації: зчитати, зберегти зашифрованими, порівняти, повернути |
+| `internal/templates` | якими мають бути налаштування: шаблони, порівняння пристроїв із ними за розкладом, приведення до них; зберігаються зашифрованими в `<data>/templates` |
+| `internal/updates` | на яких пристроях стара прошивка, опитування за розкладом, вікна обслуговування; зберігається в `<data>/updates.json` |
+| `internal/syslog` | приймає syslog і SNMP-трапи від пристроїв, визначає, чиї вони, зберігає й шукає, створює сповіщення за текстами та портами, що впали; налаштування в `<data>/syslog.json`, ці порти в `<data>/traps.json`, повідомлення в `<data>/syslog/` |
+| `internal/reports` | історія доступності й трафіку за днями, звіти з неї та їх надсилання; налаштування в `<data>/reports.json`, історія в `<data>/reports/` |
+| `internal/exposure` | відкриті сервіси на пристроях, наскільки це погано і які з них дозволені; зберігається в `<data>/exposure.json` |
+| `internal/policy` | правила, яких мають дотримуватися всі пристрої, і які їх дотримуються, за даними інших частин; зберігається в `<data>/policy.json` |
+| `internal/vulns` | відомі вразливості (NVD) у порівнянні з прошивками пристроїв і які з них неважливі; зберігається в `<data>/vulns.json`, завантажений перелік — у `<data>/vulns-nvd.json` |
+| `internal/topology` | карта мережі: хто кого чує, перетворене на зв'язки; намальовані та приховані зв'язки, розташування; який пристрій падає разом з яким |
+| `internal/discovery` | знаходить пристрої MikroTik (MNDP), Ubiquiti (UDP 10001) та SNMP у локальних мережах |
+| `internal/configs` | версії конфігурації, яку пристрій віддає текстом (експорт RouterOS): зберігає зашифрованими, порівнює порядково |
+| `internal/nettext` | читає вивід ping, traceroute та nslookup (BusyBox і Linux) |
+| `internal/speedtest` | стежить за тестами швидкості на пристроях, зберігає результати |
+| `internal/bulk` | групові завдання: етапи, пауза й зупинка, команди через SSH, перезавантаження, оновлення прошивки; зберігаються зашифрованими в `<data>/bulk` |
+| `internal/terminal` | сеанси SSH із пристроями для термінала; пам'ятає ключі хостів у `<data>/known_hosts` |
+| `packaging/linux` | створює пакети десктопної програми для Linux |
+| `packaging/licenses` | збирає `THIRD_PARTY_LICENSES.txt` — ліцензії всього, що входить у програму |
+| `internal/webui` | зібраний вебінтерфейс, вбудований у бінарний файл |
+| `ui/` | вебінтерфейс: Svelte + TypeScript, Vite |
+| `third_party/go-webview2` | виправлена копія прив'язки до WebView2 ([навіщо](third_party/go-webview2/NETTOOLBOX.md)) |
+| `branding/` | логотип, значки та правила їх використання ([BRAND.md](branding/BRAND.md)) |
+| `docs/` | архітектура, план, дослідження |
+| `qt/` | TeltoBox, програма на Qt, з якої виріс цей проєкт: довідка для драйвера RutOS |
+| `rut260-sdk/` | SDK для пакетів RutOS (згодом переїде у власний репозиторій) |
 
-## Status
+## Ліцензія
 
-TeltoBox is a personal project and is under active development.
-- **How it is tested**: an automated suite runs against `rutos-mock`. A real RUT260 (RutOS 7.24) has been checked
-  read-only with `teltobox-probe`.
-- **Known gap**: the hand-made pages (Overview, Mobile, Interfaces and a few others) use endpoints taken from
-  Teltonika's API documentation, and not every model has been tried on real hardware.
-
-Issues with your model and firmware version are welcome. `qt/tools/run-probe.ps1` produces a read-only report of a
-router, with serial numbers, IMEI, phone numbers and addresses masked, which makes such issues much easier to
-fix.
-
-## License
-
-[MIT](LICENSE). TeltoBox uses Qt 6 under the LGPL v3. The Windows zip and the Linux packages link Qt
-dynamically, so its DLLs or shared libraries can be replaced. The single-file Windows exe links Qt statically;
-the object files needed to relink it against another Qt are available on request.
-
-## Disclaimer
-
-TeltoBox is an independent project. It is not affiliated with, endorsed by or supported by Teltonika Networks or
-MikroTik. Teltonika, RutOS, MikroTik and WinBox are trademarks of their respective owners. Firmware upgrades,
-restores and bulk actions change real devices, so try them on one router first.
+NetToolBox поширюється за ліцензією [MIT](LICENSE). Програма містить роботу інших авторів: бібліотеки Go, Svelte, xterm.js,
+значки Lucide (ISC), шрифти IBM Plex (SIL OFL 1.1), а у вікні для Linux — purego (Apache 2.0). Тексти їхніх ліцензій
+зібрано у [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt); цей файл є в пакетах і Docker-образі, а
+`nettoolbox licenses` виводить його з самої програми.

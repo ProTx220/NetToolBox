@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>B: Fleet at a glance</title>
+  <!-- 2x2 cells of 100, gap 24. Three units; the fourth cell holds a smaller status light (r40), centred in its cell. -->
+  <path fill="#000" d="M40 16h52a24 24 0 0 1 24 24v52a24 24 0 0 1-24 24H40a24 24 0 0 1-24-24V40a24 24 0 0 1 24-24Z
+    M164 16h52a24 24 0 0 1 24 24v52a24 24 0 0 1-24 24h-52a24 24 0 0 1-24-24V40a24 24 0 0 1 24-24Z
+    M40 140h52a24 24 0 0 1 24 24v52a24 24 0 0 1-24 24H40a24 24 0 0 1-24-24v-52a24 24 0 0 1 24-24Z
+    M230 190a40 40 0 1 0-80 0a40 40 0 1 0 80 0Z"/>
+</svg>

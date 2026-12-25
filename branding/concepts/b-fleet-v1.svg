@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>B: Fleet at a glance</title>
+  <!-- 2x2 grid, gap 24. Three units are squares r24; the fourth is the status light. -->
+  <path fill="#000" d="M40 16h52a24 24 0 0 1 24 24v52a24 24 0 0 1-24 24H40a24 24 0 0 1-24-24V40a24 24 0 0 1 24-24Z
+    M164 16h52a24 24 0 0 1 24 24v52a24 24 0 0 1-24 24h-52a24 24 0 0 1-24-24V40a24 24 0 0 1 24-24Z
+    M40 140h52a24 24 0 0 1 24 24v52a24 24 0 0 1-24 24H40a24 24 0 0 1-24-24v-52a24 24 0 0 1 24-24Z
+    M240 190a50 50 0 1 0-100 0a50 50 0 1 0 100 0Z"/>
+</svg>

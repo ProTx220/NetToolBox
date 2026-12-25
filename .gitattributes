@@ -1,0 +1,2 @@
+# Files are what they are: no other line ends on Windows. Scripts and what is embedded into the program need them as they are.
+* -text

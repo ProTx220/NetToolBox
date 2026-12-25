@@ -1,0 +1,3990 @@
+{
+ "totalResults": 28,
+ "vulnerabilities": [
+  {
+   "cve": {
+    "id": "CVE-2026-86060",
+    "published": "2026-09-05T20:17:18.703",
+    "vulnStatus": "Analyzed",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "RouterOS contains an argument-handling flaw in the SSH login\npath involving usernames that begin with a prohibited character, allowing for the trusted RouterOS policy mask to be changed, leading to privilege escalation. Exploitation requires an unauthenticated SSH session to reach the RouterOS login helper.This issue was fixed in versions: 6.49.21 (Long-term), 7.23.4 (Long-term) and 7.24.2 (Stable)"
+     }
+    ],
+    "affected": [
+     {
+      "source": "cvd@cert.pl",
+      "affectedData": [
+       {
+        "vendor": "Mikrotik",
+        "product": "RouterOS",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "7.24",
+          "lessThan": "7.24.2",
+          "versionType": "custom",
+          "status": "affected"
+         },
+         {
+          "version": "7.0.0",
+          "lessThan": "7.23.4",
+          "versionType": "custom",
+          "status": "affected"
+         },
+         {
+          "version": "6.0.0",
+          "lessThan": "6.49.21",
+          "versionType": "custom",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV40": [
+      {
+       "source": "cvd@cert.pl",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "4.0",
+        "baseScore": 9.2
+       }
+      }
+     ],
+     "cvssMetricV31": [
+      {
+       "source": "nvd@nist.gov",
+       "type": "Primary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 9.8
+       },
+       "exploitabilityScore": 3.9,
+       "impactScore": 5.9
+      }
+     ]
+    },
+    "cisaExploitAdd": "2026-09-10",
+    "cisaActionDue": "2026-09-13",
+    "cisaVulnerabilityName": "MikroTik RouterOS Improper Neutralization of Argument Delimiters in a Command Vulnerability",
+    "weaknesses": [],
+    "configurations": [
+     {
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:mikrotik:routeros:*:*:*:*:*:*:*:*",
+          "versionStartIncluding": "6.0",
+          "versionEndExcluding": "6.49.21"
+         },
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:mikrotik:routeros:*:*:*:*:*:*:*:*",
+          "versionStartIncluding": "7.0",
+          "versionEndExcluding": "7.23.4"
+         },
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:mikrotik:routeros:*:*:*:*:*:*:*:*",
+          "versionStartIncluding": "7.24",
+          "versionEndExcluding": "7.24.2"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "references": [
+     {
+      "url": "https://cert.pl/en/posts/2026/09/mikrotik-routeros-cve",
+      "source": "cvd@cert.pl",
+      "tags": [
+       "Third Party Advisory"
+      ]
+     },
+     {
+      "url": "https://cert.pl/en/posts/2026/09/vulnerabilities-in-mikrotik-routeros-actively-exploited/",
+      "source": "cvd@cert.pl",
+      "tags": [
+       "Mitigation",
+       "Third Party Advisory"
+      ]
+     },
+     {
+      "url": "https://forum.mikrotik.com/t/6-49-21-long-term-is-released/272802",
+      "source": "cvd@cert.pl",
+      "tags": [
+       "Release Notes"
+      ]
+     },
+     {
+      "url": "https://forum.mikrotik.com/t/7-23-4-long-term-is-released/272801",
+      "source": "cvd@cert.pl",
+      "tags": [
+       "Release Notes"
+      ]
+     },
+     {
+      "url": "https://forum.mikrotik.com/t/7-24-2-stable-is-released/272800",
+      "source": "cvd@cert.pl",
+      "tags": [
+       "Release Notes"
+      ]
+     },
+     {
+      "url": "https://mikrotik.com/supportsec/september-2026-vulnerability/",
+      "source": "cvd@cert.pl",
+      "tags": [
+       "Vendor Advisory"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2023-30799",
+    "published": "2023-07-19T15:15:10.477",
+    "vulnStatus": "Modified",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "MikroTik RouterOS stable before 6.49.7 and long-term through 6.48.6 are vulnerable to a privilege escalation issue. A remote and authenticated attacker can escalate privileges from admin to super-admin on the Winbox or HTTP interface. The attacker can abuse this vulnerability to execute arbitrary code on the system."
+     }
+    ],
+    "affected": [
+     {
+      "source": "disclosure@vulncheck.com",
+      "affectedData": [
+       {
+        "vendor": "MikroTik",
+        "product": "RouterOS",
+        "defaultStatus": "unaffected",
+        "platforms": [
+         "x86",
+         "ARM",
+         "64 bit",
+         "mips",
+         "ppc"
+        ],
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "6.49.7",
+          "versionType": "semver",
+          "status": "affected"
+         },
+         {
+          "version": "0",
+          "lessThanOrEqual": "6.48.6",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV31": [
+      {
+       "source": "disclosure@vulncheck.com",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 9.1
+       },
+       "exploitabilityScore": 2.3,
+       "impactScore": 6.0
+      },
+      {
+       "source": "nvd@nist.gov",
+       "type": "Primary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 7.2
+       },
+       "exploitabilityScore": 1.2,
+       "impactScore": 5.9
+      }
+     ]
+    },
+    "weaknesses": [],
+    "configurations": [
+     {
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:mikrotik:routeros:*:*:*:*:ltr:*:*:*",
+          "versionEndIncluding": "6.48.7"
+         },
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:mikrotik:routeros:*:*:*:*:-:*:*:*",
+          "versionStartIncluding": "6.34",
+          "versionEndExcluding": "6.49.7"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "references": [
+     {
+      "url": "https://github.com/MarginResearch/FOISted",
+      "source": "disclosure@vulncheck.com",
+      "tags": [
+       "Third Party Advisory"
+      ]
+     },
+     {
+      "url": "https://vulncheck.com/advisories/mikrotik-foisted",
+      "source": "disclosure@vulncheck.com",
+      "tags": [
+       "Third Party Advisory"
+      ]
+     },
+     {
+      "url": "https://github.com/MarginResearch/FOISted",
+      "source": "af854a3a-2127-422b-91ae-364da2661108",
+      "tags": [
+       "Third Party Advisory"
+      ]
+     },
+     {
+      "url": "https://vulncheck.com/advisories/mikrotik-foisted",
+      "source": "af854a3a-2127-422b-91ae-364da2661108",
+      "tags": [
+       "Third Party Advisory"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2018-5951",
+    "published": "2020-03-02T22:15:12.827",
+    "vulnStatus": "Modified",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "An issue was discovered in Mikrotik RouterOS. Crafting a packet that has a size of 1 byte and sending it to an IPv6 address of a RouterOS box with IP Protocol 97 will cause RouterOS to reboot imminently. All versions of RouterOS that supports EoIPv6 are vulnerable to this attack."
+     },
+     {
+      "lang": "es",
+      "value": "Se detectó un problema en Mikrotik RouterOS. Diseñando un paquete que posea un tamaño de 1 byte y enviándolo hacia una dirección IPv6 de una caja de RouterOS con IP Protocol 97 causará que RouterOS se reinicie de forma inminente. Todas las versiones de RouterOS compatibles con EoIPv6 son vulnerables a este ataque."
+     }
+    ],
+    "affected": [
+     {
+      "source": "cve@mitre.org",
+      "affectedData": [
+       {
+        "vendor": "n/a",
+        "product": "n/a",
+        "versions": [
+         {
+          "version": "n/a",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV31": [
+      {
+       "source": "nvd@nist.gov",
+       "type": "Primary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 7.5
+       },
+       "exploitabilityScore": 3.9,
+       "impactScore": 3.6
+      }
+     ],
+     "cvssMetricV2": [
+      {
+       "source": "nvd@nist.gov",
+       "type": "Primary",
+       "cvssData": {
+        "version": "2.0",
+        "baseScore": 7.1
+       },
+       "baseSeverity": "HIGH",
+       "exploitabilityScore": 8.6,
+       "impactScore": 6.9,
+       "acInsufInfo": false,
+       "obtainAllPrivilege": false,
+       "obtainUserPrivilege": false,
+       "obtainOtherPrivilege": false,
+       "userInteractionRequired": false
+      }
+     ]
+    },
+    "weaknesses": [],
+    "configurations": [
+     {
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:mikrotik:routeros:*:*:*:*:*:*:*:*"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "references": [
+     {
+      "url": "https://github.com/Nat-Lab/CVE-2018-5951",
+      "source": "cve@mitre.org",
+      "tags": [
+       "Exploit",
+       "Third Party Advisory"
+      ]
+     },
+     {
+      "url": "https://github.com/Nat-Lab/CVE-2018-5951",
+      "source": "af854a3a-2127-422b-91ae-364da2661108",
+      "tags": [
+       "Exploit",
+       "Third Party Advisory"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2021-3014",
+    "published": "2021-01-04T19:15:15.390",
+    "vulnStatus": "Modified",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "In MikroTik RouterOS through 2021-01-04, the hotspot login page is vulnerable to reflected XSS via the target parameter."
+     },
+     {
+      "lang": "es",
+      "value": "En MikroTik RouterOS hasta el 01-04-2021, la página de inicio de sesión del hotspot es vulnerable a un ataque de tipo XSS reflejado por medio del parámetro objetivo."
+     }
+    ],
+    "affected": [
+     {
+      "source": "cve@mitre.org",
+      "affectedData": [
+       {
+        "vendor": "n/a",
+        "product": "n/a",
+        "versions": [
+         {
+          "version": "n/a",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV31": [
+      {
+       "source": "nvd@nist.gov",
+       "type": "Primary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 6.1
+       },
+       "exploitabilityScore": 2.8,
+       "impactScore": 2.7
+      }
+     ],
+     "cvssMetricV2": [
+      {
+       "source": "nvd@nist.gov",
+       "type": "Primary",
+       "cvssData": {
+        "version": "2.0",
+        "baseScore": 4.3
+       },
+       "baseSeverity": "MEDIUM",
+       "exploitabilityScore": 8.6,
+       "impactScore": 2.9,
+       "acInsufInfo": false,
+       "obtainAllPrivilege": false,
+       "obtainUserPrivilege": false,
+       "obtainOtherPrivilege": false,
+       "userInteractionRequired": true
+      }
+     ]
+    },
+    "weaknesses": [],
+    "configurations": [
+     {
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:mikrotik:routeros:*:*:*:*:*:*:*:*",
+          "versionEndIncluding": "2021-01-04"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "references": [
+     {
+      "url": "https://github.com/M4DM0e/m4dm0e.github.io/blob/gh-pages/_posts/2021-01-04-mikrotik-xss-reflected.md",
+      "source": "cve@mitre.org",
+      "tags": [
+       "Exploit",
+       "Third Party Advisory"
+      ]
+     },
+     {
+      "url": "https://m4dm0e.github.io/2021/01/04/mikrotik-xss-reflected.html",
+      "source": "cve@mitre.org",
+      "tags": [
+       "Exploit",
+       "Third Party Advisory"
+      ]
+     },
+     {
+      "url": "https://github.com/M4DM0e/m4dm0e.github.io/blob/gh-pages/_posts/2021-01-04-mikrotik-xss-reflected.md",
+      "source": "af854a3a-2127-422b-91ae-364da2661108",
+      "tags": [
+       "Exploit",
+       "Third Party Advisory"
+      ]
+     },
+     {
+      "url": "https://m4dm0e.github.io/2021/01/04/mikrotik-xss-reflected.html",
+      "source": "af854a3a-2127-422b-91ae-364da2661108",
+      "tags": [
+       "Exploit",
+       "Third Party Advisory"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2022-34960",
+    "published": "2022-08-25T02:15:19.733",
+    "vulnStatus": "Modified",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "The container package in MikroTik RouterOS 7.4beta4 allows an attacker to create mount points pointing to symbolic links, which resolve to locations on the host device. This allows the attacker to mount any arbitrary file to any location on the host."
+     },
+     {
+      "lang": "es",
+      "value": "El paquete contenedor en MikroTik RouterOS versión 7.4beta4, permite a un atacante crear puntos de montaje que apuntan a enlaces simbólicos, que son resueltos a ubicaciones en el dispositivo anfitrión. Esto permite al atacante montar cualquier archivo arbitrario en cualquier ubicación del host."
+     }
+    ],
+    "affected": [
+     {
+      "source": "cve@mitre.org",
+      "affectedData": [
+       {
+        "vendor": "n/a",
+        "product": "n/a",
+        "versions": [
+         {
+          "version": "n/a",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV31": [
+      {
+       "source": "nvd@nist.gov",
+       "type": "Primary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 9.8
+       },
+       "exploitabilityScore": 3.9,
+       "impactScore": 5.9
+      }
+     ]
+    },
+    "weaknesses": [],
+    "configurations": [
+     {
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:mikrotik:routeros:7.4:beta4:*:*:-:*:*:*"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "references": [
+     {
+      "url": "https://nns.ee/blog/2022/06/21/routeros-container-rce.html",
+      "source": "cve@mitre.org",
+      "tags": [
+       "Broken Link"
+      ]
+     },
+     {
+      "url": "https://nns.ee/blog/2022/08/05/routeros-container-rce.html",
+      "source": "cve@mitre.org",
+      "tags": [
+       "Exploit",
+       "Third Party Advisory"
+      ]
+     },
+     {
+      "url": "https://nns.ee/blog/2022/06/21/routeros-container-rce.html",
+      "source": "af854a3a-2127-422b-91ae-364da2661108",
+      "tags": [
+       "Broken Link"
+      ]
+     },
+     {
+      "url": "https://nns.ee/blog/2022/08/05/routeros-container-rce.html",
+      "source": "af854a3a-2127-422b-91ae-364da2661108",
+      "tags": [
+       "Exploit",
+       "Third Party Advisory"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2024-54772",
+    "published": "2025-02-11T23:15:09.117",
+    "vulnStatus": "Analyzed",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "An issue was discovered in the Winbox service of MikroTik RouterOS long-term release v6.43.13 through v6.49.13 and stable v6.43 through v7.17.2. A patch is available in the stable release v6.49.18. A discrepancy in response size between connection attempts made with a valid username and those with an invalid username allows attackers to enumerate for valid accounts."
+     },
+     {
+      "lang": "es",
+      "value": "Se descubrió un problema en el servicio Winbox de MikroTik RouterOS v6.43 a v7.16.1 versiones v6.43.13 hasta v6.49.13 y estables desde v6.43 hasta v7.17.2. Hay disponible un parche en la versión estable v6.49.18. Una discrepancia en el tamaño de respuesta entre los intentos de conexión realizados con un nombre de usuario válido y aquellos con un nombre de usuario no válido permite a los atacantes realizar una enumeración de cuentas válidas."
+     }
+    ],
+    "affected": [
+     {
+      "source": "cve@mitre.org",
+      "affectedData": [
+       {
+        "vendor": "n/a",
+        "product": "n/a",
+        "versions": [
+         {
+          "version": "n/a",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV31": [
+      {
+       "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 5.4
+       },
+       "exploitabilityScore": 2.8,
+       "impactScore": 2.5
+      }
+     ]
+    },
+    "weaknesses": [],
+    "configurations": [
+     {
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:mikrotik:routeros:*:*:*:*:-:*:*:*",
+          "versionStartIncluding": "6.43",
+          "versionEndExcluding": "6.49.18"
+         },
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:mikrotik:routeros:*:*:*:*:ltr:*:*:*",
+          "versionStartIncluding": "6.43.13",
+          "versionEndIncluding": "6.49.13"
+         },
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:mikrotik:routeros:*:*:*:*:-:*:*:*",
+          "versionStartIncluding": "7.1",
+          "versionEndExcluding": "7.18"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "references": [
+     {
+      "url": "https://github.com/deauther890/CVE-2024-54772",
+      "source": "cve@mitre.org",
+      "tags": [
+       "Exploit",
+       "Third Party Advisory"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2018-14847",
+    "published": "2018-08-02T07:29:00.280",
+    "vulnStatus": "Analyzed",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "MikroTik RouterOS through 6.42 allows unauthenticated remote attackers to read arbitrary files and remote authenticated attackers to write arbitrary files due to a directory traversal vulnerability in the WinBox interface."
+     },
+     {
+      "lang": "es",
+      "value": "MikroTik RouterOS hasta la versión 6.42 permite que atacante remoto no autenticado lean archivos arbitrarios y que los atacantes autenticados remotos escriban en archivos arbitrarios debido a una vulnerabilidad de salto de directorio en la interfaz WinBox."
+     }
+    ],
+    "affected": [
+     {
+      "source": "cve@mitre.org",
+      "affectedData": [
+       {
+        "vendor": "n/a",
+        "product": "n/a",
+        "versions": [
+         {
+          "version": "n/a",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV31": [
+      {
+       "source": "nvd@nist.gov",
+       "type": "Primary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 9.1
+       },
+       "exploitabilityScore": 3.9,
+       "impactScore": 5.2
+      },
+      {
+       "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 9.1
+       },
+       "exploitabilityScore": 3.9,
+       "impactScore": 5.2
+      }
+     ],
+     "cvssMetricV2": [
+      {
+       "source": "nvd@nist.gov",
+       "type": "Primary",
+       "cvssData": {
+        "version": "2.0",
+        "baseScore": 6.4
+       },
+       "baseSeverity": "MEDIUM",
+       "exploitabilityScore": 10.0,
+       "impactScore": 4.9,
+       "acInsufInfo": false,
+       "obtainAllPrivilege": false,
+       "obtainUserPrivilege": false,
+       "obtainOtherPrivilege": false,
+       "userInteractionRequired": false
+      }
+     ]
+    },
+    "cisaExploitAdd": "2021-12-01",
+    "cisaActionDue": "2022-06-01",
+    "cisaVulnerabilityName": "MikroTik Router OS Directory Traversal Vulnerability",
+    "weaknesses": [],
+    "configurations": [
+     {
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:mikrotik:routeros:*:*:*:*:*:*:*:*",
+          "versionEndIncluding": "6.42"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "references": [
+     {
+      "url": "https://github.com/BasuCert/WinboxPoC",
+      "source": "cve@mitre.org",
+      "tags": [
+       "Exploit",
+       "Mitigation",
+       "Third Party Advisory"
+      ]
+     },
+     {
+      "url": "https://github.com/BigNerd95/WinboxExploit",
+      "source": "cve@mitre.org",
+      "tags": [
+       "Exploit",
+       "Mitigation",
+       "Third Party Advisory"
+      ]
+     },
+     {
+      "url": "https://github.com/tenable/routeros/blob/master/bug_hunting_in_routeros_derbycon_2018.pdf",
+      "source": "cve@mitre.org",
+      "tags": [
+       "Broken Link",
+       "Exploit",
+       "Third Party Advisory"
+      ]
+     },
+     {
+      "url": "https://github.com/tenable/routeros/tree/master/poc/bytheway",
+      "source": "cve@mitre.org",
+      "tags": [
+       "Exploit",
+       "Third Party Advisory"
+      ]
+     },
+     {
+      "url": "https://github.com/tenable/routeros/tree/master/poc/cve_2018_14847",
+      "source": "cve@mitre.org",
+      "tags": [
+       "Exploit",
+       "Third Party Advisory"
+      ]
+     },
+     {
+      "url": "https://mikrotik.com/supportsec/winbox-vulnerability",
+      "source": "cve@mitre.org",
+      "tags": [
+       "Vendor Advisory"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2020-20218",
+    "published": "2021-05-03T16:15:07.430",
+    "vulnStatus": "Modified",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "Mikrotik RouterOs 6.44.6 (long-term tree) suffers from a memory corruption vulnerability in the /nova/bin/traceroute process. An authenticated remote attacker can cause a Denial of Service due via the loop counter variable."
+     },
+     {
+      "lang": "es",
+      "value": "Mikrotik RouterOs versión 6.44.6 (árbol a largo plazo) sufre una vulnerabilidad de corrupción de la memoria en el proceso /nova/bin/traceroute. Un atacante remoto autenticado puede causar una Denegación de Servicio debido a la variable de contador de bucle."
+     }
+    ],
+    "affected": [
+     {
+      "source": "cve@mitre.org",
+      "affectedData": [
+       {
+        "vendor": "n/a",
+        "product": "n/a",
+        "versions": [
+         {
+          "version": "n/a",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV31": [
+      {
+       "source": "nvd@nist.gov",
+       "type": "Primary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 6.5
+       },
+       "exploitabilityScore": 2.8,
+       "impactScore": 3.6
+      }
+     ],
+     "cvssMetricV2": [
+      {
+       "source": "nvd@nist.gov",
+       "type": "Primary",
+       "cvssData": {
+        "version": "2.0",
+        "baseScore": 4.0
+       },
+       "baseSeverity": "MEDIUM",
+       "exploitabilityScore": 8.0,
+       "impactScore": 2.9,
+       "acInsufInfo": false,
+       "obtainAllPrivilege": false,
+       "obtainUserPrivilege": false,
+       "obtainOtherPrivilege": false,
+       "userInteractionRequired": false
+      }
+     ]
+    },
+    "weaknesses": [],
+    "configurations": [
+     {
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:mikrotik:routeros:6.44.6:*:*:*:ltr:*:*:*"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "references": [
+     {
+      "url": "https://seclists.org/fulldisclosure/2020/May/30",
+      "source": "cve@mitre.org",
+      "tags": [
+       "Mailing List",
+       "Third Party Advisory"
+      ]
+     },
+     {
+      "url": "https://seclists.org/fulldisclosure/2021/May/1",
+      "source": "cve@mitre.org",
+      "tags": [
+       "Exploit",
+       "Mailing List",
+       "Third Party Advisory"
+      ]
+     },
+     {
+      "url": "https://seclists.org/fulldisclosure/2020/May/30",
+      "source": "af854a3a-2127-422b-91ae-364da2661108",
+      "tags": [
+       "Mailing List",
+       "Third Party Advisory"
+      ]
+     },
+     {
+      "url": "https://seclists.org/fulldisclosure/2021/May/1",
+      "source": "af854a3a-2127-422b-91ae-364da2661108",
+      "tags": [
+       "Exploit",
+       "Mailing List",
+       "Third Party Advisory"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2023-32349",
+    "published": "2023-05-22T16:15:10.420",
+    "vulnStatus": "Modified",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "\nVersion 00.07.03.4 and prior of Teltonika’s RUT router firmware contain a packet dump utility that contains proper validation for filter parameters. However, variables for validation checks are stored in an external configuration file. An authenticated attacker could use an exposed UCI configuration utility to change these variables and enable malicious parameters in the dump utility, which could result in arbitrary code execution.\n\n"
+     }
+    ],
+    "affected": [
+     {
+      "source": "ics-cert@hq.dhs.gov",
+      "affectedData": [
+       {
+        "vendor": "Teltonika",
+        "product": "RUT model routers",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThanOrEqual": "00.07.03.4",
+          "versionType": "custom",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV31": [
+      {
+       "source": "ics-cert@hq.dhs.gov",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 8.0
+       },
+       "exploitabilityScore": 2.1,
+       "impactScore": 5.9
+      },
+      {
+       "source": "nvd@nist.gov",
+       "type": "Primary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 8.8
+       },
+       "exploitabilityScore": 2.8,
+       "impactScore": 5.9
+      }
+     ]
+    },
+    "weaknesses": [],
+    "configurations": [
+     {
+      "operator": "AND",
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:teltonika-networks:rut240_firmware:*:*:*:*:*:*:*:*",
+          "versionEndIncluding": "00.07.03.4"
+         }
+        ]
+       },
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:teltonika-networks:rut240:-:*:*:*:*:*:*:*"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "operator": "AND",
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:teltonika-networks:rut955_firmware:*:*:*:*:*:*:*:*",
+          "versionEndIncluding": "00.07.03.4"
+         }
+        ]
+       },
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:teltonika-networks:rut955:-:*:*:*:*:*:*:*"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "operator": "AND",
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:teltonika-networks:rutx11_firmware:*:*:*:*:*:*:*:*",
+          "versionEndIncluding": "00.07.03.4"
+         }
+        ]
+       },
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:teltonika-networks:rutx11:-:*:*:*:*:*:*:*"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "references": [
+     {
+      "url": "https://www.cisa.gov/news-events/ics-advisories/icsa-23-131-08",
+      "source": "ics-cert@hq.dhs.gov",
+      "tags": [
+       "Third Party Advisory",
+       "US Government Resource"
+      ]
+     },
+     {
+      "url": "https://www.cisa.gov/news-events/ics-advisories/icsa-23-131-08",
+      "source": "af854a3a-2127-422b-91ae-364da2661108",
+      "tags": [
+       "Third Party Advisory",
+       "US Government Resource"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2024-22727",
+    "published": "2024-02-17T04:15:07.573",
+    "vulnStatus": "Analyzed",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "Teltonika TRB1-series devices with firmware before TRB1_R_00.07.05.2 allow attackers to exploit a firmware vulnerability via Ethernet LAN or USB."
+     },
+     {
+      "lang": "es",
+      "value": "Los dispositivos Teltonika de la serie TRB1 con firmware anterior a TRB1_R_00.07.05.2 permiten a los atacantes explotar una vulnerabilidad del firmware a través de Ethernet LAN o USB."
+     }
+    ],
+    "affected": [
+     {
+      "source": "cve@mitre.org",
+      "affectedData": [
+       {
+        "vendor": "n/a",
+        "product": "n/a",
+        "versions": [
+         {
+          "version": "n/a",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV31": [
+      {
+       "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 8.3
+       },
+       "exploitabilityScore": 2.8,
+       "impactScore": 5.5
+      }
+     ]
+    },
+    "weaknesses": [],
+    "configurations": [
+     {
+      "operator": "AND",
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:teltonika:trb140_firmware:*:*:*:*:*:*:*:*",
+          "versionEndExcluding": "00.07.05.2"
+         }
+        ]
+       },
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:teltonika:trb140:-:*:*:*:*:*:*:*"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "operator": "AND",
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:teltonika:trb141_firmware:*:*:*:*:*:*:*:*",
+          "versionEndExcluding": "00.07.05.2"
+         }
+        ]
+       },
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:teltonika:trb141:-:*:*:*:*:*:*:*"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "operator": "AND",
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:teltonika:trb142_firmware:*:*:*:*:*:*:*:*",
+          "versionEndExcluding": "00.07.05.2"
+         }
+        ]
+       },
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:teltonika:trb142:-:*:*:*:*:*:*:*"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "operator": "AND",
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:teltonika:trb143_firmware:*:*:*:*:*:*:*:*",
+          "versionEndExcluding": "00.07.05.2"
+         }
+        ]
+       },
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:teltonika:trb143:-:*:*:*:*:*:*:*"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "operator": "AND",
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:teltonika:trb145_firmware:*:*:*:*:*:*:*:*",
+          "versionEndExcluding": "00.07.05.2"
+         }
+        ]
+       },
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:teltonika:trb145:-:*:*:*:*:*:*:*"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "references": [
+     {
+      "url": "https://teltonika-networks.com/newsroom/critical-security-update-for-trb1-series-gateways",
+      "source": "cve@mitre.org",
+      "tags": [
+       "Vendor Advisory"
+      ]
+     },
+     {
+      "url": "https://teltonika-networks.com/newsroom/critical-security-update-for-trb1-series-gateways",
+      "source": "af854a3a-2127-422b-91ae-364da2661108",
+      "tags": [
+       "Vendor Advisory"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2026-75826",
+    "published": "2026-10-13T07:16:32.573",
+    "vulnStatus": "Deferred",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "Command injection in the backup function in Teltonika Networks RUTOS 7.22 before 7.24.6 and 7.25 before 7.25.2 (RUT, RUTX, RUTM, RUTC, ATRM, CAP, OXA, DAP, TRB, OTD, and EBG devices), RUTOS 7.22 before 7.25.2 (TAP devices), and TSWOS 1.9 before 1.10.4 (TSW and SWM devices) allows a remote authenticated attacker to execute arbitrary OS commands."
+     }
+    ],
+    "affected": [
+     {
+      "source": "001d69cf-3fc9-4203-93fb-9865b54e05b2",
+      "affectedData": [
+       {
+        "vendor": "Teltonika Networks",
+        "product": "RUT",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "7.22",
+          "lessThan": "7.24.6",
+          "versionType": "RUT",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Teltonika Networks",
+        "product": "RUTX",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "7.22",
+          "lessThan": "7.24.6",
+          "versionType": "RUTX",
+          "status": "affected"
+         },
+         {
+          "version": "7.22",
+          "lessThan": "7.25.2",
+          "versionType": "RUTX",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Teltonika Networks",
+        "product": "RUTM",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "7.22",
+          "lessThan": "7.24.6",
+          "versionType": "RUTM",
+          "status": "affected"
+         },
+         {
+          "version": "7.22",
+          "lessThan": "7.25.2",
+          "versionType": "RUTM",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Teltonika Networks",
+        "product": "RUTC",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "7.22",
+          "lessThan": "7.24.6",
+          "versionType": "RUTC",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Teltonika Networks",
+        "product": "ATRM",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "7.22",
+          "lessThan": "7.24.6",
+          "versionType": "ATRM",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Teltonika Networks",
+        "product": "TAP",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "7.22",
+          "lessThan": "7.25.2",
+          "versionType": "TAP",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Teltonika Networks",
+        "product": "CAP",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "7.22",
+          "lessThan": "7.24.6",
+          "versionType": "CAP",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Teltonika Networks",
+        "product": "OXA",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "7.22",
+          "lessThan": "7.24.6",
+          "versionType": "OXA",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Teltonika Networks",
+        "product": "DAP",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "7.22",
+          "lessThan": "7.24.6",
+          "versionType": "DAP",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Teltonika Networks",
+        "product": "TRB",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "7.22",
+          "lessThan": "7.24.6",
+          "versionType": "TRB",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Teltonika Networks",
+        "product": "OTD",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "7.22",
+          "lessThan": "7.24.6",
+          "versionType": "OTD",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Teltonika Networks",
+        "product": "EBG",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "7.22",
+          "lessThan": "7.24.6",
+          "versionType": "EBG",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Teltonika Networks",
+        "product": "SWM",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "1.9",
+          "lessThan": "1.10.4",
+          "versionType": "SWM",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Teltonika Networks",
+        "product": "TSW",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "1.9",
+          "lessThan": "1.10.4",
+          "versionType": "TSW",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV40": [
+      {
+       "source": "001d69cf-3fc9-4203-93fb-9865b54e05b2",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "4.0",
+        "baseScore": 8.5
+       }
+      }
+     ]
+    },
+    "weaknesses": [],
+    "references": [
+     {
+      "url": "https://www.teltonika-networks.com/support/security-centre?report=CVE-2026-75826++",
+      "source": "001d69cf-3fc9-4203-93fb-9865b54e05b2"
+     }
+    ]
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2024-8256",
+    "published": "2024-12-10T09:15:06.190",
+    "vulnStatus": "Deferred",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "In Teltonika Networks RUTOS devices, running on versions 7.0 to 7.8 (excluding) and TSWOS devices running on versions 1.0 to 1.3 (excluding), due to incorrect permission handling a vulnerability exists which allows a lower privileged user with default permissions to access critical device resources via the API."
+     },
+     {
+      "lang": "es",
+      "value": "En los dispositivos RUTOS de Teltonika Networks que se ejecutan en las versiones 7.0 a 7.8 (excluidas) y en los dispositivos TSWOS que se ejecutan en las versiones 1.0 a 1.3 (excluidas), debido al manejo incorrecto de permisos existe una vulnerabilidad que permite que un usuario con menos privilegios y permisos predeterminados acceda a recursos críticos del dispositivo a través de la API."
+     }
+    ],
+    "affected": [
+     {
+      "source": "001d69cf-3fc9-4203-93fb-9865b54e05b2",
+      "affectedData": [
+       {
+        "vendor": "Teltonika Networks",
+        "product": "RUTOS",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "7.0",
+          "lessThan": "7.8",
+          "versionType": "custom",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Teltonika Networks",
+        "product": "TSWOS",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "1.0",
+          "lessThan": "1.3",
+          "versionType": "custom",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+      "affectedData": [
+       {
+        "vendor": "teltonika-networks",
+        "product": "rutos_devices",
+        "defaultStatus": "unaffected",
+        "cpes": [
+         "cpe:2.3:a:teltonika-networks:rutos_devices:7.0:*:*:*:*:*:*:*"
+        ],
+        "versions": [
+         {
+          "version": "7.0",
+          "lessThan": "7.8",
+          "versionType": "custom",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "teltonika-networks",
+        "product": "tswos",
+        "defaultStatus": "unaffected",
+        "cpes": [
+         "cpe:2.3:a:teltonika-networks:tswos:1.0:*:*:*:*:*:*:*"
+        ],
+        "versions": [
+         {
+          "version": "1.0",
+          "lessThan": "1.3",
+          "versionType": "custom",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV40": [
+      {
+       "source": "001d69cf-3fc9-4203-93fb-9865b54e05b2",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "4.0",
+        "baseScore": 5.9
+       }
+      }
+     ]
+    },
+    "weaknesses": [],
+    "references": [
+     {
+      "url": "https://www.deepcove.support/teltonika-responsible-disclosure-proactive-testing-report/",
+      "source": "001d69cf-3fc9-4203-93fb-9865b54e05b2"
+     }
+    ]
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2025-10948",
+    "published": "2025-09-25T14:15:43.460",
+    "vulnStatus": "Deferred",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "A vulnerability has been found in MikroTik RouterOS 7. This affects the function parse_json_element of the file /rest/ip/address/print of the component libjson.so. The manipulation leads to buffer overflow. The attack is possible to be carried out remotely. The exploit has been disclosed to the public and may be used. Upgrading to version 7.20.1 and 7.21beta2 mitigates this issue. You should upgrade the affected component. The vendor replied: \"Our bug tracker reports that your issue has been fixed. This means that we plan to release a RouterOS update with this fix. Make sure to upgrade to the next release when it comes out.\""
+     },
+     {
+      "lang": "es",
+      "value": "Una vulnerabilidad ha sido encontrada en MikroTik RouterOS 7. Esto afecta la función parse_json_element del archivo /rest/ip/address/print del componente libjson.so. La manipulación conduce a desbordamiento de búfer. El ataque es posible de ser llevado a cabo remotamente. El exploit ha sido divulgado al público y puede ser usado. La actualización a la versión 7.20.1 y 7.21beta2 mitiga este problema. Debería actualizar el componente afectado. El proveedor respondió: 'Nuestro sistema de seguimiento de errores informa que su problema ha sido solucionado. Esto significa que planeamos lanzar una actualización de RouterOS con esta solución. Asegúrese de actualizar a la próxima versión cuando salga.'"
+     }
+    ],
+    "affected": [
+     {
+      "source": "cna@vuldb.com",
+      "affectedData": [
+       {
+        "vendor": "MikroTik",
+        "product": "RouterOS",
+        "modules": [
+         "libjson.so"
+        ],
+        "versions": [
+         {
+          "version": "7",
+          "status": "affected"
+         },
+         {
+          "version": "7.20.1",
+          "status": "unaffected"
+         },
+         {
+          "version": "7.21beta2",
+          "status": "unaffected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV40": [
+      {
+       "source": "cna@vuldb.com",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "4.0",
+        "baseScore": 7.4
+       }
+      }
+     ],
+     "cvssMetricV31": [
+      {
+       "source": "cna@vuldb.com",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 8.8
+       },
+       "exploitabilityScore": 2.8,
+       "impactScore": 5.9
+      }
+     ],
+     "cvssMetricV2": [
+      {
+       "source": "cna@vuldb.com",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "2.0",
+        "baseScore": 9.0
+       },
+       "baseSeverity": "HIGH",
+       "exploitabilityScore": 8.0,
+       "impactScore": 10.0,
+       "acInsufInfo": false,
+       "obtainAllPrivilege": false,
+       "obtainUserPrivilege": false,
+       "obtainOtherPrivilege": false,
+       "userInteractionRequired": false
+      }
+     ]
+    },
+    "weaknesses": [],
+    "references": [
+     {
+      "url": "https://github.com/a2ure123/libjson-unicode-buffer-overflow-poc",
+      "source": "cna@vuldb.com"
+     },
+     {
+      "url": "https://github.com/a2ure123/libjson-unicode-buffer-overflow-poc#technical-proof-of-concept",
+      "source": "cna@vuldb.com"
+     },
+     {
+      "url": "https://vuldb.com/?ctiid.325818",
+      "source": "cna@vuldb.com"
+     },
+     {
+      "url": "https://vuldb.com/?id.325818",
+      "source": "cna@vuldb.com"
+     },
+     {
+      "url": "https://vuldb.com/?submit.652387",
+      "source": "cna@vuldb.com"
+     },
+     {
+      "url": "https://github.com/a2ure123/libjson-unicode-buffer-overflow-poc",
+      "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0"
+     }
+    ]
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2023-47310",
+    "published": "2025-06-30T15:15:22.493",
+    "vulnStatus": "Deferred",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "A misconfiguration in the default settings of MikroTik RouterOS 7 and fixed in v7.14 allows incoming IPv6 UDP traceroute packets."
+     },
+     {
+      "lang": "es",
+      "value": "Una configuración incorrecta en los ajustes predeterminados de MikroTik RouterOS 7 y corregida en v7.14 permite paquetes traceroute UDP IPv6 entrantes."
+     }
+    ],
+    "affected": [
+     {
+      "source": "cve@mitre.org",
+      "affectedData": [
+       {
+        "vendor": "n/a",
+        "product": "n/a",
+        "versions": [
+         {
+          "version": "n/a",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV31": [
+      {
+       "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 6.5
+       },
+       "exploitabilityScore": 3.9,
+       "impactScore": 2.5
+      }
+     ]
+    },
+    "weaknesses": [],
+    "references": [
+     {
+      "url": "https://forum.mikrotik.com/t/fixed-in-7-14-security-vulnerability-default-configuration-firewall-bypass-for-ipv6-udp/262186",
+      "source": "cve@mitre.org"
+     }
+    ]
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2026-16347",
+    "published": "2026-07-28T20:17:23.713",
+    "vulnStatus": "Deferred",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "MikroTik RouterOS contains a weakness in its API authentication handling that lacks effective safeguards against excessive login attempts. The system does not enforce meaningful rate-limiting, account lockout, or source-based restrictions, allowing repeated authentication failures to proceed without defensive response. In some versions, a fixed per-connection delay is present, but it can be bypassed through concurrent sessions, resulting in continued high-volume attempts. This deficiency increases the risk that an attacker could eventually obtain valid credentials and gain unauthorized access to administrative services."
+     }
+    ],
+    "affected": [
+     {
+      "source": "ics-cert@hq.dhs.gov",
+      "affectedData": [
+       {
+        "vendor": "MikroTik",
+        "product": "RouterOS",
+        "defaultStatus": "affected",
+        "versions": [
+         {
+          "version": "All versions",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "MikroTik",
+        "product": "Cloud Hosted Router",
+        "defaultStatus": "affected",
+        "versions": [
+         {
+          "version": "All versions",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV40": [
+      {
+       "source": "ics-cert@hq.dhs.gov",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "4.0",
+        "baseScore": 8.7
+       }
+      }
+     ],
+     "cvssMetricV31": [
+      {
+       "source": "ics-cert@hq.dhs.gov",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 8.8
+       },
+       "exploitabilityScore": 2.8,
+       "impactScore": 5.9
+      }
+     ]
+    },
+    "weaknesses": [],
+    "references": [
+     {
+      "url": "https://www.cisa.gov/news-events/ics-advisories/icsa-26-209-05",
+      "source": "ics-cert@hq.dhs.gov"
+     }
+    ]
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2026-93345",
+    "published": "2026-09-22T18:17:30.370",
+    "vulnStatus": "Awaiting Analysis",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "MikroTik RouterOS before 7.25beta4 contains an improper input validation vulnerability in the labelled-VPN NLRI iterators of the routing service that allows an unauthenticated on-path attacker to crash the BGP service by sending a malformed MP_REACH_NLRI UPDATE message with a prefix-length value below the minimum valid for a labelled-VPN NLRI, which passes validation while describing a route with a negative-length address portion. Attackers can repeatedly send a single BGP UPDATE packet carrying a VPNv4 or VPNv6 NLRI with an out-of-bounds prefix-length to indefinitely hold down the BGP plane, causing session termination without a NOTIFICATION and triggering a service malfunction on the device. The fix is carried only in 7.25beta4, a development build; the current stable release 7.24.2 and the current long-term release 7.23.5 both remain affected."
+     }
+    ],
+    "affected": [
+     {
+      "source": "disclosure@vulncheck.com",
+      "affectedData": [
+       {
+        "vendor": "MikroTik",
+        "product": "RouterOS",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThanOrEqual": "7.24.2",
+          "versionType": "semver",
+          "status": "affected"
+         },
+         {
+          "version": "7.25beta4",
+          "versionType": "custom",
+          "status": "unaffected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV40": [
+      {
+       "source": "disclosure@vulncheck.com",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "4.0",
+        "baseScore": 8.7
+       }
+      }
+     ],
+     "cvssMetricV31": [
+      {
+       "source": "disclosure@vulncheck.com",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 7.5
+       },
+       "exploitabilityScore": 3.9,
+       "impactScore": 3.6
+      }
+     ]
+    },
+    "weaknesses": [],
+    "references": [
+     {
+      "url": "https://forum.mikrotik.com/t/7-25beta-development-is-released/272788",
+      "source": "disclosure@vulncheck.com"
+     },
+     {
+      "url": "https://www.vulncheck.com/advisories/mikrotik-routeros-improper-input-validation-dos-via-bgp-labelled-vpn-nlri",
+      "source": "disclosure@vulncheck.com"
+     }
+    ]
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2024-38861",
+    "published": "2024-09-27T09:15:02.873",
+    "vulnStatus": "Analyzed",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "Improper Certificate Validation in Checkmk Exchange plugin MikroTik allows attackers in MitM position to intercept traffic. This issue affects MikroTik: from 2.0.0 through 2.5.5, from 0.4a_mk through 2.0a."
+     },
+     {
+      "lang": "es",
+      "value": "Validación incorrecta de certificados en el complemento Checkmk Exchange MikroTik permite a los atacantes en posición MitM interceptar el tráfico. Este problema afecta a MikroTik: desde la versión 2.0.0 hasta la 2.5.5, desde la versión 0.4a_mk hasta la 2.0a."
+     }
+    ],
+    "affected": [
+     {
+      "source": "security@checkmk.com",
+      "affectedData": [
+       {
+        "defaultStatus": "affected",
+        "collectionURL": "https://exchange.checkmk.com/packages",
+        "packageName": "MikroTik",
+        "versions": [
+         {
+          "version": "2.0.0",
+          "lessThanOrEqual": "2.5.5",
+          "versionType": "semver",
+          "status": "affected"
+         },
+         {
+          "version": "0.4a_mk",
+          "lessThanOrEqual": "2.0a",
+          "versionType": "custom",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV40": [
+      {
+       "source": "security@checkmk.com",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "4.0",
+        "baseScore": 4.9
+       }
+      }
+     ],
+     "cvssMetricV31": [
+      {
+       "source": "nvd@nist.gov",
+       "type": "Primary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 7.4
+       },
+       "exploitabilityScore": 2.2,
+       "impactScore": 5.2
+      }
+     ]
+    },
+    "weaknesses": [],
+    "configurations": [
+     {
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:a:tomtretbar:mikrotik:*:*:*:*:*:checkmk:*:*",
+          "versionEndIncluding": "2.5.5"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "references": [
+     {
+      "url": "https://exchange.checkmk.com/p/mikrotik",
+      "source": "security@checkmk.com",
+      "tags": [
+       "Vendor Advisory"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2026-108108",
+    "published": "2026-10-09T15:17:11.887",
+    "vulnStatus": "Deferred",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "PHPNuxBill through 2025.3.20 contains an authentication bypass vulnerability in RADIUS CHAP verification because Password::chap_verify() returns true when the supplied response does not match. Attackers who know a valid customer or PPPoE username can log in through MikroTik hotspot or PPPoE CHAP with any incorrect password to obtain network access and consume that customer's plan."
+     }
+    ],
+    "affected": [
+     {
+      "source": "disclosure@vulncheck.com",
+      "affectedData": [
+       {
+        "vendor": "hotspotbilling",
+        "product": "phpnuxbill",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThanOrEqual": "2025.3.20",
+          "versionType": "custom",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV40": [
+      {
+       "source": "disclosure@vulncheck.com",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "4.0",
+        "baseScore": 7.1
+       }
+      }
+     ],
+     "cvssMetricV31": [
+      {
+       "source": "disclosure@vulncheck.com",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 7.1
+       },
+       "exploitabilityScore": 2.8,
+       "impactScore": 4.2
+      }
+     ]
+    },
+    "weaknesses": [],
+    "references": [
+     {
+      "url": "https://github.com/hotspotbilling/phpnuxbill",
+      "source": "disclosure@vulncheck.com"
+     },
+     {
+      "url": "https://github.com/hotspotbilling/phpnuxbill/blob/2025.3.13/system/autoload/Password.php#L48",
+      "source": "disclosure@vulncheck.com"
+     },
+     {
+      "url": "https://github.com/hotspotbilling/phpnuxbill/security/advisories/GHSA-6f62-x25v-9686",
+      "source": "disclosure@vulncheck.com"
+     },
+     {
+      "url": "https://www.vulncheck.com/advisories/phpnuxbill-through-2025.3.20-chap-authentication-bypass-via-password-chap-verify",
+      "source": "disclosure@vulncheck.com"
+     },
+     {
+      "url": "https://github.com/hotspotbilling/phpnuxbill/security/advisories/GHSA-6f62-x25v-9686",
+      "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0"
+     }
+    ]
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2017-0938",
+    "published": "2019-02-12T22:29:00.267",
+    "vulnStatus": "Modified",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "Denial of Service attack in airMAX < 8.3.2 , airMAX < 6.0.7 and EdgeMAX < 1.9.7 allow attackers to use the Discovery Protocol in amplification attacks."
+     },
+     {
+      "lang": "es",
+      "value": "Ataque de denegación de servicio (DoS) en airMAX, en versiones anteriores a la 8.3.2 y la 6.0.7; y EdgeMAX, en versiones anteriores a la 1.9.7, permite que los atacantes empleen el protocolo de descubrimiento en ataques de amplificación."
+     }
+    ],
+    "affected": [
+     {
+      "source": "support@hackerone.com",
+      "affectedData": [
+       {
+        "vendor": "HackerOne",
+        "product": "airMAX, EdgeMAX",
+        "versions": [
+         {
+          "version": "airMAX < 8.3.2, airMAX < 6.0.7, EdgeRouter < v1.9.7",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV31": [
+      {
+       "source": "nvd@nist.gov",
+       "type": "Primary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 7.5
+       },
+       "exploitabilityScore": 3.9,
+       "impactScore": 3.6
+      }
+     ],
+     "cvssMetricV2": [
+      {
+       "source": "nvd@nist.gov",
+       "type": "Primary",
+       "cvssData": {
+        "version": "2.0",
+        "baseScore": 5.0
+       },
+       "baseSeverity": "MEDIUM",
+       "exploitabilityScore": 10.0,
+       "impactScore": 2.9,
+       "acInsufInfo": false,
+       "obtainAllPrivilege": false,
+       "obtainUserPrivilege": false,
+       "obtainOtherPrivilege": false,
+       "userInteractionRequired": false
+      }
+     ]
+    },
+    "weaknesses": [],
+    "configurations": [
+     {
+      "operator": "AND",
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:ui:airos:*:*:*:*:*:*:*:*",
+          "versionEndExcluding": "6.0.7"
+         }
+        ]
+       },
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:airmax_ac:-:*:*:*:*:*:*:*"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "operator": "AND",
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:ui:airos:*:*:*:*:*:*:*:*",
+          "versionStartIncluding": "6.0.7",
+          "versionEndExcluding": "8.3.2"
+         }
+        ]
+       },
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:airmax_ac:-:*:*:*:*:*:*:*"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "operator": "AND",
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:ui:edgemax_firmware:*:*:*:*:*:*:*:*",
+          "versionEndExcluding": "1.9.7"
+         }
+        ]
+       },
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:edgemax:-:*:*:*:*:*:*:*"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "references": [
+     {
+      "url": "https://community.ubnt.com/t5/airMAX-Updates-Blog/airOS-v6-0-7-Has-Been-Released/ba-p/2056522",
+      "source": "support@hackerone.com",
+      "tags": [
+       "Release Notes",
+       "Vendor Advisory"
+      ]
+     },
+     {
+      "url": "https://community.ubnt.com/t5/airMAX-Updates-Blog/airOS-v8-3-2-Has-Been-Released/ba-p/2049215",
+      "source": "support@hackerone.com",
+      "tags": [
+       "Release Notes",
+       "Vendor Advisory"
+      ]
+     },
+     {
+      "url": "https://hackerone.com/reports/221625",
+      "source": "support@hackerone.com",
+      "tags": [
+       "Third Party Advisory"
+      ]
+     },
+     {
+      "url": "https://community.ubnt.com/t5/airMAX-Updates-Blog/airOS-v6-0-7-Has-Been-Released/ba-p/2056522",
+      "source": "af854a3a-2127-422b-91ae-364da2661108",
+      "tags": [
+       "Release Notes",
+       "Vendor Advisory"
+      ]
+     },
+     {
+      "url": "https://community.ubnt.com/t5/airMAX-Updates-Blog/airOS-v8-3-2-Has-Been-Released/ba-p/2049215",
+      "source": "af854a3a-2127-422b-91ae-364da2661108",
+      "tags": [
+       "Release Notes",
+       "Vendor Advisory"
+      ]
+     },
+     {
+      "url": "https://hackerone.com/reports/221625",
+      "source": "af854a3a-2127-422b-91ae-364da2661108",
+      "tags": [
+       "Third Party Advisory"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2023-2374",
+    "published": "2023-04-28T15:15:10.847",
+    "vulnStatus": "Modified",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "A security flaw has been discovered in Ubiquiti EdgeRouter X up to 2.0.9-hotfix.6. This issue affects some unknown processing of the component Web Management Interface. Performing a manipulation of the argument ecn-down results in command injection. It is possible to initiate the attack remotely. The exploit has been released to the public and may be used for attacks. The existence of this vulnerability is still disputed at present. The vendor position is that post-authentication issues are not accepted as vulnerabilities."
+     }
+    ],
+    "affected": [
+     {
+      "source": "cna@vuldb.com",
+      "affectedData": [
+       {
+        "vendor": "Ubiquiti",
+        "product": "EdgeRouter X",
+        "cpes": [
+         "cpe:2.3:h:ubiquiti:edgerouter_x:*:*:*:*:*:*:*:*"
+        ],
+        "modules": [
+         "Web Management Interface"
+        ],
+        "versions": [
+         {
+          "version": "2.0.9-hotfix.0",
+          "status": "affected"
+         },
+         {
+          "version": "2.0.9-hotfix.1",
+          "status": "affected"
+         },
+         {
+          "version": "2.0.9-hotfix.2",
+          "status": "affected"
+         },
+         {
+          "version": "2.0.9-hotfix.3",
+          "status": "affected"
+         },
+         {
+          "version": "2.0.9-hotfix.4",
+          "status": "affected"
+         },
+         {
+          "version": "2.0.9-hotfix.5",
+          "status": "affected"
+         },
+         {
+          "version": "2.0.9-hotfix.6",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV40": [
+      {
+       "source": "cna@vuldb.com",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "4.0",
+        "baseScore": 7.3
+       }
+      }
+     ],
+     "cvssMetricV31": [
+      {
+       "source": "cna@vuldb.com",
+       "type": "Primary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 7.2
+       },
+       "exploitabilityScore": 1.2,
+       "impactScore": 5.9
+      },
+      {
+       "source": "nvd@nist.gov",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 8.8
+       },
+       "exploitabilityScore": 2.8,
+       "impactScore": 5.9
+      }
+     ],
+     "cvssMetricV2": [
+      {
+       "source": "cna@vuldb.com",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "2.0",
+        "baseScore": 8.3
+       },
+       "baseSeverity": "HIGH",
+       "exploitabilityScore": 6.4,
+       "impactScore": 10.0,
+       "acInsufInfo": false,
+       "obtainAllPrivilege": false,
+       "obtainUserPrivilege": false,
+       "obtainOtherPrivilege": false,
+       "userInteractionRequired": false
+      }
+     ]
+    },
+    "weaknesses": [],
+    "configurations": [
+     {
+      "operator": "AND",
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:ui:er-x_firmware:*:*:*:*:*:*:*:*",
+          "versionEndExcluding": "2.0.9"
+         },
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:ui:er-x_firmware:2.0.9:-:*:*:*:*:*:*"
+         },
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:ui:er-x_firmware:2.0.9:hotfix2:*:*:*:*:*:*"
+         },
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:ui:er-x_firmware:2.0.9:hotfix3:*:*:*:*:*:*"
+         },
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:ui:er-x_firmware:2.0.9:hotfix4:*:*:*:*:*:*"
+         },
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:ui:er-x_firmware:2.0.9:hotfix5:*:*:*:*:*:*"
+         },
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:ui:er-x_firmware:2.0.9:hotfix6:*:*:*:*:*:*"
+         }
+        ]
+       },
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:er-x:-:*:*:*:*:*:*:*"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "operator": "AND",
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:ui:er-x-sfp_firmware:*:*:*:*:*:*:*:*",
+          "versionEndExcluding": "2.0.9"
+         },
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:ui:er-x-sfp_firmware:2.0.9:-:*:*:*:*:*:*"
+         },
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:ui:er-x-sfp_firmware:2.0.9:hotfix2:*:*:*:*:*:*"
+         },
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:ui:er-x-sfp_firmware:2.0.9:hotfix4:*:*:*:*:*:*"
+         },
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:ui:er-x-sfp_firmware:2.0.9:hotfix5:*:*:*:*:*:*"
+         },
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:ui:er-x-sfp_firmware:2.0.9:hotfix6:*:*:*:*:*:*"
+         }
+        ]
+       },
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:er-x-sfp:-:*:*:*:*:*:*:*"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "references": [
+     {
+      "url": "https://github.com/leetsun/IoT/tree/main/EdgeRouterX/CI/6",
+      "source": "cna@vuldb.com",
+      "tags": [
+       "Exploit",
+       "Third Party Advisory"
+      ]
+     },
+     {
+      "url": "https://vuldb.com/cve/CVE-2023-2374",
+      "source": "cna@vuldb.com"
+     },
+     {
+      "url": "https://vuldb.com/submit/114075",
+      "source": "cna@vuldb.com"
+     },
+     {
+      "url": "https://vuldb.com/vuln/227650",
+      "source": "cna@vuldb.com"
+     },
+     {
+      "url": "https://vuldb.com/vuln/227650/cti",
+      "source": "cna@vuldb.com"
+     },
+     {
+      "url": "https://github.com/leetsun/IoT/tree/main/EdgeRouterX/CI/6",
+      "source": "af854a3a-2127-422b-91ae-364da2661108",
+      "tags": [
+       "Exploit",
+       "Third Party Advisory"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2026-34908",
+    "published": "2026-05-22T02:16:34.240",
+    "vulnStatus": "Analyzed",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "A malicious actor with access to the network could exploit an Improper Access Control vulnerability found in UniFi OS devices to make unauthorized changes to the system."
+     },
+     {
+      "lang": "es",
+      "value": "Un actor malicioso con acceso a la red podría explotar una vulnerabilidad de control de acceso inadecuado encontrada en dispositivos UniFi OS para realizar cambios no autorizados en el sistema."
+     }
+    ],
+    "affected": [
+     {
+      "source": "support@hackerone.com",
+      "affectedData": [
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UniFi OS Server",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.0.8",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UDM",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.12",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UDM-Pro",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.12",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UDM-SE",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.12",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UDM-Pro-Max",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.12",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UDM-Beast",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.11",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "EFG",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.12",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UDW",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.12",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UDR",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.12",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UDR7",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.12",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UDR-5G",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.12",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "Express 7",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.12",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UNVR",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.12",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UNVR-Pro",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.12",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UNVR-Instant",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.12",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UNVR-G2",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.12",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UNVR-G2-Pro",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.12",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "ENVR",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.12",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "ENVR-Core",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.12",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UNAS-2",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.10",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UNAS-4",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.10",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UNAS-Pro",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.10",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UNAS-Pro-4",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.10",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UNAS-Pro-8",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.10",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UCKP",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.12",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UCK",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.12",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UCK-Enterprise",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.12",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UCG-Ultra",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.12",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UCG-Max",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.12",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UCG-Fiber",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.12",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UCG-Industrial",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.12",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV31": [
+      {
+       "source": "support@hackerone.com",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 10.0
+       },
+       "exploitabilityScore": 3.9,
+       "impactScore": 6.0
+      }
+     ]
+    },
+    "cisaExploitAdd": "2026-06-23",
+    "cisaActionDue": "2026-06-26",
+    "cisaVulnerabilityName": "Ubiquiti UniFi OS Improper Access Control Vulnerability",
+    "weaknesses": [],
+    "configurations": [
+     {
+      "operator": "AND",
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:ui:unifi_dream_machine_pro_firmware:*:*:*:*:*:*:*:*",
+          "versionEndExcluding": "5.1.12"
+         }
+        ]
+       },
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:unifi_dream_machine_pro:-:*:*:*:*:*:*:*"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "operator": "AND",
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:ui:unifi_cloudkey_firmware:*:*:*:*:*:*:*:*",
+          "versionEndExcluding": "5.1.12"
+         }
+        ]
+       },
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:unifi_cloudkey:-:*:*:*:*:*:*:*"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "references": [
+     {
+      "url": "https://community.ui.com/releases/Security-Advisory-Bulletin-064-064/84811c09-4cf4-42ab-bd61-cc994445963b",
+      "source": "support@hackerone.com",
+      "tags": [
+       "Patch",
+       "Vendor Advisory"
+      ]
+     },
+     {
+      "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-34908",
+      "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+      "tags": [
+       "US Government Resource"
+      ]
+     },
+     {
+      "url": "https://www.pwndefend.com/2026/06/09/cve-2026-34910-exploitation-itw-building-a-botnet-mirai/",
+      "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+      "tags": [
+       "Exploit",
+       "Third Party Advisory"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2023-35085",
+    "published": "2023-08-10T19:15:09.730",
+    "vulnStatus": "Modified",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "An integer overflow vulnerability in all UniFi Access Points and Switches, excluding the Switch Flex Mini, with SNMP Monitoring and default settings enabled could allow a Remote Code Execution (RCE).\n\n \n\nAffected Products:\nAll UniFi Access Points (Version 6.5.50 and earlier)\nAll UniFi Switches (Version 6.5.32 and earlier) \n-USW Flex Mini excluded.\n \n\nMitigation:\nUpdate UniFi Access Points to Version 6.5.62 or later.\nUpdate the UniFi Switches to Version 6.5.59 or later."
+     },
+     {
+      "lang": "es",
+      "value": "Una vulnerabilidad de desbordamiento de entero en todos los puntos de acceso y switches UniFi, excluyendo el Switch Flex Mini, con el monitoreo SNMP y la configuración predeterminada habilitados podría permitir una ejecución remota de código (RCE).\n\nProductos Afectados:\nTodos los puntos de acceso UniFi (Versión 6.5.50 y anteriores)\nTodos los switches UniFi (Versión 6.5.32 y anteriores)\n-USW Flex Mini excluido.\n\nMitigación:\nActualice los puntos de acceso UniFi a la Versión 6.5.62 o posterior.\nActualice los switches UniFi a la Versión 6.5.59 o posterior."
+     }
+    ],
+    "affected": [
+     {
+      "source": "support@hackerone.com",
+      "affectedData": [
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UniFi Access Points",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "6.5.50",
+          "lessThanOrEqual": "6.5.50",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UniFi Switches",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "6.5.32",
+          "lessThanOrEqual": "6.5.32",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV31": [
+      {
+       "source": "nvd@nist.gov",
+       "type": "Primary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 9.8
+       },
+       "exploitabilityScore": 3.9,
+       "impactScore": 5.9
+      }
+     ],
+     "cvssMetricV30": [
+      {
+       "source": "support@hackerone.com",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "3.0",
+        "baseScore": 9.0
+       },
+       "exploitabilityScore": 2.2,
+       "impactScore": 6.0
+      }
+     ]
+    },
+    "weaknesses": [],
+    "configurations": [
+     {
+      "operator": "AND",
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:ui:unifi_uap_firmware:*:*:*:*:*:*:*:*",
+          "versionEndIncluding": "6.5.50"
+         }
+        ]
+       },
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:u6\\+:-:*:*:*:*:*:*:*"
+         },
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:u6-enterprise:-:*:*:*:*:*:*:*"
+         },
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:u6-enterprise-iw:-:*:*:*:*:*:*:*"
+         },
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:u6-extender:-:*:*:*:*:*:*:*"
+         },
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:u6-iw:-:*:*:*:*:*:*:*"
+         },
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:u6-lite:-:*:*:*:*:*:*:*"
+         },
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:u6-lr:-:*:*:*:*:*:*:*"
+         },
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:u6-mesh:-:*:*:*:*:*:*:*"
+         },
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:u6-pro:-:*:*:*:*:*:*:*"
+         },
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:uap-ac-iw:-:*:*:*:*:*:*:*"
+         },
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:uap-ac-lite:-:*:*:*:*:*:*:*"
+         },
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:uap-ac-lr:-:*:*:*:*:*:*:*"
+         },
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:uap-ac-m:-:*:*:*:*:*:*:*"
+         },
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:uap-ac-m-pro:-:*:*:*:*:*:*:*"
+         },
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:uap-ac-pro:-:*:*:*:*:*:*:*"
+         },
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:ubb:-:*:*:*:*:*:*:*"
+         },
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:ubb-xg:-:*:*:*:*:*:*:*"
+         },
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:uwb-xg:-:*:*:*:*:*:*:*"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "operator": "AND",
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:ui:unifi_switch_firmware:*:*:*:*:*:*:*:*",
+          "versionEndIncluding": "6.5.32"
+         }
+        ]
+       },
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": []
+       }
+      ]
+     }
+    ],
+    "references": [
+     {
+      "url": "https://community.ui.com/releases/Security-Advisory-Bulletin-035-035/91107858-9884-44df-b1c6-63c6499f6e56",
+      "source": "support@hackerone.com",
+      "tags": [
+       "Issue Tracking",
+       "Vendor Advisory"
+      ]
+     },
+     {
+      "url": "https://community.ui.com/releases/Security-Advisory-Bulletin-035-035/91107858-9884-44df-b1c6-63c6499f6e56",
+      "source": "af854a3a-2127-422b-91ae-364da2661108",
+      "tags": [
+       "Issue Tracking",
+       "Vendor Advisory"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2026-21639",
+    "published": "2026-01-08T17:15:50.483",
+    "vulnStatus": "Modified",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "A malicious actor in Wi-Fi range of the affected product could leverage a vulnerability in the airMAX Wireless Protocol to achieve a remote code execution (RCE) within the affected product."
+     },
+     {
+      "lang": "es",
+      "value": "Un actor malicioso dentro del alcance Wi-Fi del producto afectado podría aprovechar una vulnerabilidad en el Protocolo Inalámbrico airMAX para lograr una ejecución remota de código (RCE) dentro del producto afectado.\n\nProductos Afectados:\nairMAX AC (Versión 8.7.20 y anteriores)\nairMAX M (Versión 6.3.22 y anteriores)\nairFiber AF60-XG (Versión 1.2.2 y anteriores)\nairFiber AF60 (Versión 2.6.7 y anteriores)\n\nMitigación:\nActualice su airMAX AC a la Versión 8.7.21 o posterior.\nActualice su airMAX M a la Versión 6.3.24 o posterior.\nActualice su airFiber AF60-XG a la Versión 1.2.3 o posterior.\nActualice su airFiber AF60 a la Versión 2.6.8 o posterior."
+     }
+    ],
+    "affected": [
+     {
+      "source": "support@hackerone.com",
+      "affectedData": [
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "airMAX AC",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "8.7.21",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "airMAX M",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "6.3.24",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "airFiber AF60-XG",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "1.2.3",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "airFiber AF60",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "2.6.8",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV31": [
+      {
+       "source": "support@hackerone.com",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 8.8
+       },
+       "exploitabilityScore": 2.8,
+       "impactScore": 5.9
+      },
+      {
+       "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 5.4
+       },
+       "exploitabilityScore": 2.8,
+       "impactScore": 2.5
+      }
+     ]
+    },
+    "weaknesses": [],
+    "configurations": [
+     {
+      "operator": "AND",
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:ui:airmax_ac_firmware:*:*:*:*:*:*:*:*",
+          "versionEndExcluding": "8.7.21"
+         }
+        ]
+       },
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:airmax_ac:-:*:*:*:*:*:*:*"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "operator": "AND",
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:ui:airmax_m_firmware:*:*:*:*:*:*:*:*",
+          "versionEndExcluding": "6.3.24"
+         }
+        ]
+       },
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:airmax_m:-:*:*:*:*:*:*:*"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "operator": "AND",
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:ui:airfiber_af60-xg_firmware:*:*:*:*:*:*:*:*",
+          "versionEndExcluding": "1.2.3"
+         }
+        ]
+       },
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:airfiber_af60-xg:-:*:*:*:*:*:*:*"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "operator": "AND",
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:ui:airfiber_af60_firmware:*:*:*:*:*:*:*:*",
+          "versionEndExcluding": "2.6.8"
+         }
+        ]
+       },
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": false,
+          "criteria": "cpe:2.3:h:ui:airfiber_af60:-:*:*:*:*:*:*:*"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "references": [
+     {
+      "url": "https://community.ui.com/releases/Security-Advisory-Bulletin-061-061/1e4fe5f8-29c7-4a7d-a518-01b1537983ba",
+      "source": "support@hackerone.com",
+      "tags": [
+       "Vendor Advisory"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2026-54405",
+    "published": "2026-07-02T15:17:04.193",
+    "vulnStatus": "Analyzed",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "A malicious actor with access to the network could exploit an Improper Input Validation vulnerability found in UniFi Network Application to execute a Denial of Service (DoS) attack on the application."
+     },
+     {
+      "lang": "es",
+      "value": "Un actor malicioso con acceso a la red podría explotar una vulnerabilidad de validación de entrada incorrecta encontrada en la aplicación UniFi Network para ejecutar un ataque de denegación de servicio (DoS) en la aplicación."
+     }
+    ],
+    "affected": [
+     {
+      "source": "support@hackerone.com",
+      "affectedData": [
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UniFi Network Application",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "10.4.57",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV31": [
+      {
+       "source": "support@hackerone.com",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 7.5
+       },
+       "exploitabilityScore": 3.9,
+       "impactScore": 3.6
+      }
+     ]
+    },
+    "weaknesses": [],
+    "configurations": [
+     {
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:a:ui:unifi_network_application:*:*:*:*:*:*:*:*",
+          "versionEndExcluding": "10.4.57"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "references": [
+     {
+      "url": "https://community.ui.com/releases/Security-Advisory-Bulletin-066-066/984eceb3-49c8-4227-942d-671c289b3afc",
+      "source": "support@hackerone.com",
+      "tags": [
+       "Vendor Advisory"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2024-22054",
+    "published": "2024-02-20T18:15:51.393",
+    "vulnStatus": "Deferred",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "A malformed discovery packet sent by a malicious actor with preexisting access to the network could interrupt the functionality of device management and discovery.\n\n\nAffected Products:\nUniFi Access Points\nUniFi Switches\nUniFi LTE Backup\nUniFi Express (Only Mesh Mode, Router mode is not affected)\n\n  \nMitigation:\nUpdate UniFi Access Points to Version 6.6.55 or later.\nUpdate UniFi Switches to Version 6.6.61 or later.\nUpdate UniFi LTE Backup to Version 6.6.57 or later.\nUpdate UniFi Express to Version 3.2.5 or later."
+     },
+     {
+      "lang": "es",
+      "value": "Un paquete de descubrimiento con formato incorrecto enviado por un actor malintencionado con acceso preexistente a la red podría interrumpir la funcionalidad de administración y descubrimiento de dispositivos. Productos afectados: Puntos de acceso UniFi Conmutadores UniFi Copia de seguridad UniFi LTE UniFi Express (solo el modo malla, el modo enrutador no se ve afectado) Mitigación: actualice los puntos de acceso UniFi a la versión 6.6.65 o posterior. Actualice UniFi Switches a la versión 6.6.61 o posterior. Actualice UniFi LTE Backup a la versión 6.6.57 o posterior. Actualice UniFi Express a la versión 3.2.5 o posterior."
+     }
+    ],
+    "affected": [
+     {
+      "source": "support@hackerone.com",
+      "affectedData": [
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UniFi Access Points",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "6.6.55",
+          "lessThan": "6.6.55",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UniFi Switches",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "6.6.61",
+          "lessThan": "6.6.61",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UniFi LTE Backup",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "6.6.57",
+          "lessThan": "6.6.57",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UniFi Express ",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "3.2.5",
+          "lessThan": "3.2.5",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+      "affectedData": [
+       {
+        "vendor": "ubiquiti",
+        "product": "unifi_uap_firmware",
+        "defaultStatus": "unknown",
+        "cpes": [
+         "cpe:2.3:o:ubiquiti:unifi_uap_firmware:*:*:*:*:*:*:*:*"
+        ],
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "6.6.55",
+          "versionType": "custom",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV31": [
+      {
+       "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 7.5
+       },
+       "exploitabilityScore": 3.9,
+       "impactScore": 3.6
+      }
+     ]
+    },
+    "weaknesses": [],
+    "references": [
+     {
+      "url": "https://community.ui.com/releases/Security-Advisory-Bulletin-037-037/9aeeccef-ca4a-4f10-9f66-1eb400b3d027",
+      "source": "support@hackerone.com"
+     },
+     {
+      "url": "https://community.ui.com/releases/Security-Advisory-Bulletin-037-037/9aeeccef-ca4a-4f10-9f66-1eb400b3d027",
+      "source": "af854a3a-2127-422b-91ae-364da2661108"
+     }
+    ]
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2024-37380",
+    "published": "2024-07-22T19:15:02.537",
+    "vulnStatus": "Deferred",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "A misconfiguration on UniFi U6+ Access Point could cause an incorrect VLAN traffic forwarding to APs meshed to UniFi U6+ Access Point.\n\n\nAffected Products:\nUniFi U6+ Access Point (Version 6.6.65 and earlier) \n\n \nMitigation:\nUpdate your UniFi U6+ Access Point to Version 6.6.74 or later.\n"
+     },
+     {
+      "lang": "es",
+      "value": " Una mala configuración en UniFi U6+ Access Point podría causar un reenvío de tráfico VLAN incorrecto a los AP conectados al punto de acceso UniFi U6+. Productos afectados: UniFi U6+ Access Point (Versión 6.6.65 y anteriores) Mitigación: Actualice su UniFi U6+ UniFi U6+ Access Point a la versión 6.6.74 o posterior."
+     }
+    ],
+    "affected": [
+     {
+      "source": "support@hackerone.com",
+      "affectedData": [
+       {
+        "vendor": "Ubiquiti",
+        "product": "UniFi U6+ Access Point",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "6.6.74",
+          "lessThan": "6.6.74",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV30": [
+      {
+       "source": "support@hackerone.com",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "3.0",
+        "baseScore": 5.3
+       },
+       "exploitabilityScore": 1.6,
+       "impactScore": 3.6
+      }
+     ]
+    },
+    "references": [
+     {
+      "url": "https://community.ui.com/releases/Security-Advisory-Bulletin-041-041/df92860f-0379-4002-be47-6819a25a73a1",
+      "source": "support@hackerone.com"
+     },
+     {
+      "url": "https://community.ui.com/releases/Security-Advisory-Bulletin-041-041/df92860f-0379-4002-be47-6819a25a73a1",
+      "source": "af854a3a-2127-422b-91ae-364da2661108"
+     }
+    ],
+    "weaknesses": []
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2024-27665",
+    "published": "2024-04-09T20:15:10.337",
+    "vulnStatus": "Deferred",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "Unifiedtransform v2.X is vulnerable to Stored Cross-Site Scripting (XSS) via file upload feature in Syllabus module."
+     },
+     {
+      "lang": "es",
+      "value": "Unifiedtransform v2.X es vulnerable a Cross-Site Scripting Almacenado (XSS) a través de la función de carga de archivos en el módulo Syllabus."
+     }
+    ],
+    "affected": [
+     {
+      "source": "cve@mitre.org",
+      "affectedData": [
+       {
+        "vendor": "n/a",
+        "product": "n/a",
+        "versions": [
+         {
+          "version": "n/a",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV31": [
+      {
+       "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 5.4
+       },
+       "exploitabilityScore": 2.3,
+       "impactScore": 2.7
+      }
+     ]
+    },
+    "weaknesses": [],
+    "references": [
+     {
+      "url": "https://github.com/Thirukrishnan/CVE-2024-27665/",
+      "source": "cve@mitre.org"
+     },
+     {
+      "url": "https://github.com/Thirukrishnan/CVE-2024-27665/",
+      "source": "af854a3a-2127-422b-91ae-364da2661108"
+     }
+    ]
+   }
+  },
+  {
+   "cve": {
+    "id": "CVE-2026-77558",
+    "published": "2026-09-22T19:16:51.980",
+    "vulnStatus": "Deferred",
+    "descriptions": [
+     {
+      "lang": "en",
+      "value": "A malicious actor with access to the network could exploit an Out-of-bounds Read vulnerability found in certain UniFi gateway devices to execute a Denial of Service (DoS) attack on the device."
+     }
+    ],
+    "affected": [
+     {
+      "source": "fe490ce8-0395-4072-90d8-2707e1bdf984",
+      "affectedData": [
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "Dream Machines",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.31",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "Enterprise Firewalls",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.31",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "Dream Routers",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.31",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "Cloud Gateways",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.31",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "Dream Wall",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.31",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "Express",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "4.0.21",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "Express 7",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.31",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       },
+       {
+        "vendor": "Ubiquiti Inc",
+        "product": "UniFi Gateways",
+        "defaultStatus": "unaffected",
+        "versions": [
+         {
+          "version": "0",
+          "lessThan": "5.1.26",
+          "versionType": "semver",
+          "status": "affected"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "cvssMetricV31": [
+      {
+       "source": "fe490ce8-0395-4072-90d8-2707e1bdf984",
+       "type": "Secondary",
+       "cvssData": {
+        "version": "3.1",
+        "baseScore": 7.5
+       },
+       "exploitabilityScore": 3.9,
+       "impactScore": 3.6
+      }
+     ]
+    },
+    "weaknesses": [],
+    "references": [
+     {
+      "url": "https://community.ui.com/releases/Security-Advisory-Bulletin-069-069/07e367a7-edec-4d85-a058-f97e5ce9ac9c",
+      "source": "fe490ce8-0395-4072-90d8-2707e1bdf984"
+     }
+    ]
+   }
+  }
+ ]
+}

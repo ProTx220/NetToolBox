@@ -1,8 +1,8 @@
-# TeltoBox: Tauri (Rust + Web UI)
+# TeltoBox: Tauri (Rust + вебінтерфейс)
 
-Placeholder for the second implementation. It follows the Qt version (`../qt`) once the Qt MVP is stable.
+Заготовка для другої реалізації. Вона піде слідом за версією на Qt (`../qt`), коли базова версія на Qt стане стабільною.
 
-Planned layout:
+Запланована структура:
 
-- `src-tauri/`: Rust backend (reqwest RutOS client, neighbor scan, credential vault, SSH via `russh`)
-- `src/`: web UI (TypeScript) with a WinBox-like menu + floating windows
+- `src-tauri/`: бекенд на Rust (клієнт RutOS на reqwest, пошук сусідів, сховище облікових даних, SSH через `russh`)
+- `src/`: вебінтерфейс (TypeScript) з меню у стилі WinBox і плаваючими вікнами

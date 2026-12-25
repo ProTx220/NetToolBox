@@ -1,0 +1,38 @@
+{
+ "board": {
+  "hwinfo": {
+   "dual_sim": true,
+   "gps": true,
+   "mobile": true,
+   "wifi": true
+  },
+  "model": {
+   "id": "teltonika,rutx",
+   "name": "RUTX11",
+   "platform": "IPQ40xx"
+  }
+ },
+ "features": {
+  "ipv6": true
+ },
+ "mnfinfo": {
+  "batch": "0021",
+  "blver": "3.0",
+  "hwver": "0202",
+  "mac": "00:1E:42:11:22:33",
+  "macEth": "00:1E:42:11:22:34",
+  "name": "RUTX11000000",
+  "serial": "1100123456"
+ },
+ "static": {
+  "board_name": "teltonika,rutx",
+  "cpu_count": 4,
+  "device_name": "RUTX11",
+  "fw_build_date": "2025-10-14 09:12:33",
+  "fw_version": "RUTX_R_00.07.20",
+  "hostname": "Teltonika-RUTX11.com",
+  "kernel": "5.15.167",
+  "model": "RUTX11",
+  "system": "ARMv7 Processor"
+ }
+}

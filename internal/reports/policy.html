@@ -1,0 +1,75 @@
+{{define "style"}}<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: #171717; font: 14px/20px 'IBM Plex Sans', system-ui, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  main { max-width: 860px; margin: 0 auto; padding: 40px 24px; }
+  h1 { margin: 0; font-size: 26px; line-height: 34px; font-weight: 500; }
+  h2 { margin: 36px 0 4px; font-size: 16px; line-height: 22px; font-weight: 500; break-after: avoid; }
+  p { margin: 0; }
+  .soft { color: #525252; }
+  .note { margin-top: 12px; padding: 10px 14px; background: #f4f4f5; border-radius: 8px; }
+  .figures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 28px; padding: 18px 0; border: solid #e4e4e7; border-width: 1px 0; }
+  .figures b { display: block; font-size: 24px; line-height: 32px; font-weight: 500; }
+  .wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th { text-align: left; font-weight: 400; font-size: 13px; color: #525252; }
+  th, td { padding: 6px 12px 6px 0; border-bottom: 1px solid #e4e4e7; vertical-align: top; }
+  th.n, td.n { text-align: right; white-space: nowrap; }
+  th:last-child, td:last-child { padding-right: 0; }
+  tr { break-inside: avoid; }
+  thead { display: table-header-group; }
+  svg { display: block; width: 100%; height: auto; margin-top: 12px; }
+  svg rect { fill: #0e7d8b; }
+  svg line { stroke: #d4d4d8; }
+  svg text { font-size: 11px; fill: #525252; }
+  footer { margin-top: 40px; font-size: 13px; color: #525252; }
+  @media (max-width: 640px) { .figures { grid-template-columns: repeat(2, 1fr); } }
+  @media print { main { max-width: none; padding: 0; } @page { margin: 16mm 14mm; } .wrap { overflow: visible; } }
+</style>{{end}}
+
+{{define "stand"}}{{.Count.Kept}} {{if eq .Count.Kept 1}}device keeps{{else}}devices keep{{end}} it, {{.Count.Broken}} {{if eq .Count.Broken 1}}breaks{{else}}break{{end}} it, for {{.Count.Unknown}} it cannot be told{{if .Count.None}}, {{.Count.None}} {{if eq .Count.None 1}}has{{else}}have{{end}} no rule{{end}}.{{end}}
+
+{{define "policy"}}{{$r := .}}
+<div class="wrap"><table><thead><tr><th>Rule</th><th class="n">Kept</th><th class="n">Broken</th><th class="n">Cannot tell</th><th class="n">Exceptions</th></tr></thead><tbody>
+{{range .Rules}}<tr><td>{{.Title}}{{with about .Rule}}<br><span class="soft">{{.}}</span>{{end}}</td><td class="n">{{.Count.Kept}}</td><td class="n">{{.Count.Broken}}</td><td class="n">{{.Count.Unknown}}</td><td class="n">{{.Count.Excepted}}</td></tr>
+{{end}}</tbody></table></div>
+{{with .In "broken"}}<div class="wrap"><table><thead><tr><th>Breaks the policy</th><th>How</th></tr></thead><tbody>
+{{range .}}<tr><td>{{.Name}}{{if .Site}}<br><span class="soft">{{.Site}}</span>{{end}}</td><td>{{range .With "broken"}}<div>{{.Text}}<br><span class="soft">{{$r.Title .Rule}}</span></div>{{end}}</td></tr>
+{{end}}</tbody></table></div>{{end}}{{end}}
+
+{{define "policypage"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetToolBox, policy report</title>
+{{template "style"}}
+</head>
+<body>
+<main>{{$r := .}}
+<h1>Policy report, {{made .Made}}</h1>
+<p class="soft">{{sites .Sites}}</p>
+<div class="figures">
+  <div><span class="soft">Keep the policy</span><b>{{.Count.Kept}}</b></div>
+  <div><span class="soft">Break it</span><b>{{.Count.Broken}}</b></div>
+  <div><span class="soft">Cannot be told</span><b>{{.Count.Unknown}}</b></div>
+  <div><span class="soft">Without a rule</span><b>{{.Count.None}}</b></div>
+</div>
+<h2>Rules</h2>
+{{template "policy" .}}
+{{with .Unclear}}<h2>Cannot be told</h2>
+<p class="soft">These may break a rule or keep it: the device does not say, or was not asked lately</p>
+<div class="wrap"><table><thead><tr><th>Device</th><th>Why</th></tr></thead><tbody>
+{{range .}}<tr><td>{{.Name}}{{if .Site}}<br><span class="soft">{{.Site}}</span>{{end}}</td><td>{{range .With "unknown"}}<div>{{.Text}}<br><span class="soft">{{$r.Title .Rule}}</span></div>{{end}}</td></tr>
+{{end}}</tbody></table></div>{{end}}
+{{with .Excused}}<h2>Exceptions</h2>
+<div class="wrap"><table><thead><tr><th>Device</th><th>Rule</th><th>Why it may be so</th></tr></thead><tbody>
+{{range $d := .}}{{range .With "excepted"}}<tr><td>{{$d.Name}}{{if $d.Site}}<br><span class="soft">{{$d.Site}}</span>{{end}}</td><td>{{$r.Title .Rule}}<br><span class="soft">{{.Text}}</span></td><td>{{.Except.Note}}<br><span class="soft">{{with .Except.By}}{{.}}, {{end}}{{clock .Except.At}}</span></td></tr>
+{{end}}{{end}}</tbody></table></div>{{end}}
+{{with .In "kept"}}<h2>Keep the policy</h2>
+<p>{{range $i, $d := .}}{{if $i}}, {{end}}{{$d.Name}}{{end}}</p>{{end}}
+<footer>Made by NetToolBox from what it knew at that time. It is no proof that a device is safe.</footer>
+</main>
+</body>
+</html>
+{{end}}

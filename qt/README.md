@@ -1,379 +1,391 @@
 # TeltoBox: Qt 6 / C++
 
-WinBox-style client for Teltonika RutOS routers, built with Qt Widgets.
+Клієнт у стилі WinBox для маршрутизаторів Teltonika з RutOS, написаний на Qt Widgets.
 
-## Build (Windows, MSVC)
+## Збирання (Windows, MSVC)
 
 ```powershell
 ./build.ps1                 # Release -> build/Release/teltobox.exe
 ./build.ps1 -Config Debug
-./build.ps1 -NoDeploy       # skip windeployqt in the build folder (by default the Qt DLLs go next to the exes,
-                            # so they start even when another app's Qt is earlier on PATH)
-./build.ps1 -Package        # portable folder + zip in dist/ (Qt DLLs and MSVC runtime included)
+./build.ps1 -NoDeploy       # без windeployqt у теці збирання (типово бібліотеки Qt кладуться поруч з exe,
+                            # тож програма запускається, навіть якщо в PATH раніше стоїть Qt іншої програми)
+./build.ps1 -Package        # портативна тека + zip у dist/ (з бібліотеками Qt і MSVC runtime)
 ```
 
-Defaults: Qt `D:/Qt/6.10.3/msvc2022_64`, VS `D:/Microsoft Visual Studio/18/Community`.
-Override with `-QtDir` / `-VsDir`. The version comes from `project(... VERSION x.y.z)` in `CMakeLists.txt`.
+Типові шляхи: Qt `D:/Qt/6.10.3/msvc2022_64`, VS `D:/Microsoft Visual Studio/18/Community`.
+Змінити їх можна через `-QtDir` / `-VsDir`. Версія береться з `project(... VERSION x.y.z)` у `CMakeLists.txt`.
 
-The packaged zip runs on a clean Windows PC: unzip anywhere and start `teltobox.exe`.
+Запакований zip працює на чистому ПК з Windows: розпакуйте будь-куди й запустіть `teltobox.exe`.
 
-### One exe, like winbox.exe
+### Один exe, як winbox.exe
 
 ```powershell
-./tools/build-static-qt.ps1   # once per Qt version: static Qt 6.10.3 (qtbase + qtsvg) in D:/Qt/6.10.3-static
-./build.ps1 -Static           # dist/TeltoBox-<ver>-win64.exe: one file, no DLLs or plugin folders next to it
+./tools/build-static-qt.ps1   # один раз на версію Qt: статична Qt 6.10.3 (qtbase + qtsvg) у D:/Qt/6.10.3-static
+./build.ps1 -Static           # dist/TeltoBox-<ver>-win64.exe: один файл, без бібліотек і тек плагінів поруч
 ```
 
-The static Qt uses the static MSVC runtime and Windows' own TLS (Schannel), so the exe needs nothing installed.
-Sources: `qtbase-` and `qtsvg-everywhere-src-6.10.3.tar.xz` from download.qt.io (unpacked into `D:/Qt/static-src`).
-`teltobox.exe --diag out.txt` writes what the exe carries (styles, image formats, TLS backends, ssh, password store).
-Qt is LGPL: a statically linked exe given to *other people* must come with a way to relink it against another Qt
-(e.g. the object files); for your own use there is nothing to do.
+Статична Qt використовує статичний MSVC runtime і власний TLS Windows (Schannel), тож exe не потребує нічого встановленого.
+Сирці: `qtbase-` і `qtsvg-everywhere-src-6.10.3.tar.xz` з download.qt.io (розпаковуються в `D:/Qt/static-src`).
+`teltobox.exe --diag out.txt` записує, що містить exe (стилі, формати зображень, TLS-бекенди, ssh, сховище паролів).
+Qt поширюється за LGPL: разом зі статично зібраним exe, який ви передаєте *іншим людям*, треба дати можливість
+перекомпонувати його з іншою Qt (наприклад, об'єктні файли); для власного користування нічого робити не потрібно.
 
-## Build (Linux, Fedora)
+## Збирання (Linux, Fedora)
 
-Checked on Fedora 44 (Qt 6.11, GCC 16), in WSL as well:
+Перевірено на Fedora 44 (Qt 6.11, GCC 16), зокрема й у WSL:
 
 ```bash
-sudo dnf install gcc-c++ cmake ninja-build qt6-qtbase-devel qt6-qtsvg-devel qt6-qthttpserver-devel                  libsecret-devel openssh-clients rpm-build
+sudo dnf install gcc-c++ cmake ninja-build qt6-qtbase-devel qt6-qtsvg-devel qt6-qthttpserver-devel \
+                 libsecret-devel openssh-clients rpm-build
 ./build.sh              # Release -> build-linux/teltobox
 ./build.sh --debug      # Debug   -> build-linux-debug/
-./build.sh --test       # + all tests (starts rutos-mock for the end-to-end ones)
-./build.sh --package    # dist/teltobox-<ver>-1.x86_64.rpm and dist/teltobox-<ver>-x86_64.tar.gz
-sudo dnf install ./dist/teltobox-*.rpm   # /usr/bin/teltobox, menu entry and icon; pulls in Qt, libsecret, ssh
+./build.sh --test       # + усі тести (для наскрізних запускає rutos-mock)
+./build.sh --package    # dist/teltobox-<ver>-1.x86_64.rpm і dist/teltobox-<ver>-x86_64.tar.gz
+sudo dnf install ./dist/teltobox-*.rpm   # /usr/bin/teltobox, пункт меню та значок; підтягує Qt, libsecret, ssh
 ```
 
-**AppImage for other distributions**: `./build.sh --appimage` builds `dist/TeltoBox-<ver>-x86_64.AppImage` in
-Docker (`packaging/appimage/`): AlmaLinux 9 (glibc 2.34, so it runs on distributions from about 2022 on), the
-official Qt 6.10 from download.qt.io via aqtinstall, gcc-toolset-13 and linuxdeploy. It carries Qt with the X11 and
-Wayland plugins, libsecret and a matching OpenSSL pair; the host provides glibc, libGL / EGL, fontconfig, X11 / Wayland
-client libraries and `ssh`. The Docker daemon has to be running (in WSL without systemd: `setsid -f dockerd`).
+**AppImage для інших дистрибутивів**: `./build.sh --appimage` збирає `dist/TeltoBox-<ver>-x86_64.AppImage` у
+Docker (`packaging/appimage/`): AlmaLinux 9 (glibc 2.34, тож працює на дистрибутивах приблизно від 2022 року),
+офіційна Qt 6.10 з download.qt.io через aqtinstall, gcc-toolset-13 і linuxdeploy. Усередині є Qt з плагінами X11 і
+Wayland, libsecret і відповідна пара бібліотек OpenSSL; від системи потрібні glibc, libGL / EGL, fontconfig, клієнтські
+бібліотеки X11 / Wayland і `ssh`. Демон Docker має бути запущений (у WSL без systemd: `setsid -f dockerd`).
 
-`qt6-qthttpserver-devel` is only needed for `rutos-mock`, `rpm-build` only for the RPM. Without `libsecret-devel`
-the app builds, but saved passwords are then only base64-encoded (CMake warns about it).
+`qt6-qthttpserver-devel` потрібен лише для `rutos-mock`, `rpm-build` — лише для RPM. Без `libsecret-devel`
+програма збирається, але збережені паролі тоді лише закодовані в base64 (CMake про це попереджає).
 
-Where things are on Linux: settings in `~/.config/TeltoBox`, the address book (`devices.json`) and the spec cache
-in `~/.local/share/TeltoBox/TeltoBox`.
+Де що лежить у Linux: налаштування — у `~/.config/TeltoBox`, адресна книга (`devices.json`) та кеш специфікацій —
+у `~/.local/share/TeltoBox/TeltoBox`.
 
-**Saved router passwords**: Windows encrypts them for the current user (DPAPI) inside `devices.json`. On Linux they
-go to the desktop keyring through the Secret Service API (GNOME Keyring, KWallet: "TeltoBox: <router>" entries),
-and `devices.json` only says `secret:<id>`. Removing a router or unticking "Remember password" removes the keyring
-entry. With no keyring running (a bare server / WSL) the password falls back to base64 in `devices.json`. Old
-base64 entries move into the keyring the next time the address book is saved.
+**Збережені паролі маршрутизаторів**: Windows шифрує їх для поточного користувача (DPAPI) просто в `devices.json`. У
+Linux вони йдуть у сховище ключів робочого столу через Secret Service API (GNOME Keyring, KWallet: записи
+«TeltoBox: <router>»), а в `devices.json` стоїть лише `secret:<id>`. Видалення маршрутизатора або зняття позначки
+«Remember password» видаляє і запис у сховищі. Якщо сховище не працює (голий сервер / WSL), пароль зберігається в
+`devices.json` у base64. Старі записи base64 переходять у сховище під час наступного збереження адресної книги.
 
-## Run
+## Запуск
 
 ```powershell
-teltobox.exe                                   # router list
-teltobox.exe 192.168.1.1 admin <password>      # connect directly (like winbox.exe)
+teltobox.exe                                   # список маршрутизаторів
+teltobox.exe 192.168.1.1 admin <password>      # підключитися одразу (як winbox.exe)
 teltobox.exe --http --open mobile,interfaces 127.0.0.1:8080 admin admin01
-teltobox.exe --theme light                     # system (default) | dark | light
+teltobox.exe --theme light                     # system (типово) | dark | light
 ```
 
-## Features
+## Можливості
 
-- **One window, like WinBox**: the router list (connect panel, Saved / Discovered / Fleet) and connected
-  routers share the same window. Connecting replaces the list with the router; *Routers* in the sidebar
-  (Ctrl+Shift+R) goes back to the list and keeps the session open, *Disconnect* logs out and returns to the
-  list. Several routers can stay connected: the list shows them under *Connected*, one click switches back,
-  and connecting to an already open router just switches to it. The window title follows the router on
-  screen; the window grows to fit a router session the first time.
-- **Launcher**: saved routers as cards with a live online/offline dot and latency (TCP check every 15 s),
-  network discovery with Teltonika MAC detection.
-- **Overview**: uptime, CPU, memory, mobile signal, device facts, interfaces, all raw properties.
-- **Interfaces**: RX/TX rates (bit/s) computed from the byte counters, plus a live traffic graph of the
-  selected interface (follows the first busy interface until you pick one).
-- **Mobile**: RSRP / SINR / RSRQ / RSSI with quality, signal history, modem details.
-- **Link health**: when the router stops answering, a banner appears and the window keeps retrying
-  every 5 s; on recovery it logs in again by itself. A 30 s heartbeat keeps the session warm.
-- **Router menu in the sidebar (WinBox 4 style)**: under *Configure*, Status / Network / Services /
-  System open flyout menus (groups alphabetically, cascading submenus); every page opens as its own
-  tab or floating window ("Firewall · Port Forwards"). ~184 pages on a RUTX11. The search box at the
-  top of the sidebar (Ctrl+K) finds pages by title, menu path or field name. Every page is generated
-  from Teltonika's OpenAPI specification for the router's model and firmware:
-  - collections (`…/config`): list + form editor, Add / Save / Delete, only changed fields are sent;
-    WinBox-style list tools: Enable ✓ / Disable ✗ / Copy / Remove on several selected entries at once
-    (Ctrl/Shift-click, one bulk request when the API allows it), right-click menu, Ins / Del / Ctrl+S /
-    Ctrl+D / F5, and Export / Import of entries as JSON (e.g. copy port forwards to another router);
-  - zone and interface fields offer the router's own firewall zones / interfaces as choices;
-  - single settings (`…/global`, `…/config/general`): form + Save;
-  - status endpoints: live tables;
-  - actions (`…/actions/…`): cards with generated parameter forms, file uploads (multipart) and
-    file downloads (backups, troubleshoot packs) with a save dialog.
-  - nested sections (`/modbus/client/tcp/{id}/requests/config`, BGP peers, OPC UA nodes, ...): a picker
-    lists the parent entries (`x-web.parameter_endpoint`), the section below works on the chosen one.
-  Forms follow the spec's `x-web` hints: labels, help texts, switches, selects with readable names,
-  multi-selects, password fields, groups, and `depends` rules that show / hide fields. Model-dependent
-  option lists (modems, SIM slots, events: `x-schemas`) show only what this hardware has. Validation
-  errors from the router are shown on the field they belong to. Switching entries with unsaved edits
-  asks first. The search box finds pages by title **and by field name** ("MTU", "APN", "Listen port").
-- **Packages**: RutOS Package Manager: installed / available / updates, install, update, remove,
-  refresh from Teltonika's server, install from a file.
-- **SMS** (Monitor): inbox of the router's modems (`/api/messages`): unread in bold, reading pane, Reply
-  (double-click), New message (Ctrl+N) with modem choice and a live counter (GSM-7 160 / 153, Unicode 70 / 67
-  characters per SMS), delete one or several (Del), SIM storage use. The sidebar shows the unread count, and a
-  desktop notification pops up for new messages even when the SMS page is closed (checked every 30 s).
-- **Data Usage** (Monitor): mobile data per hour / day / month (`/api/data_usage`) for all modems, one modem or
-  one SIM, as stacked received / sent bars (hover for values), totals, and a table with CSV export.
-- **Tray icon**: notifications when a router goes offline / comes back and for new SMS (not shown for the window
-  you are looking at); right-click for open windows, *Notifications* on / off, Quit.
-- **Log** (Monitor): the router's events log (`/api/events_log`) with All / System / Events / Connections /
-  Network groups, search on the router, a level filter (warnings + errors, errors only), how many of the newest
-  entries to load, and *Follow* (reload every 5 s, new entries highlighted, your place in the list is kept).
-  Right-click an entry to show only its sender.
-- **Ping / Traceroute** (Tools): ping, traceroute and NS lookup run *on the router*
-  (`/api/diagnostics/actions/*`). Ping shows sent / received / loss / RTT and a reply-time graph, and can
-  repeat every N seconds until Stop. Recent hosts are remembered. Right-click a row with an IP address in a
-  table (DHCP leases, ...) for "Ping" / "Traceroute"; `--open ping:8.8.8.8` works from the command line.
+- **Одне вікно, як у WinBox**: список маршрутизаторів (панель підключення, Saved / Discovered / Fleet) і підключені
+  маршрутизатори живуть в одному вікні. Після підключення маршрутизатор займає місце списку; *Routers* на бічній панелі
+  (Ctrl+Shift+R) повертає до списку, не закриваючи сеанс, *Disconnect* завершує сеанс і повертає до списку.
+  Підключеними можуть лишатися кілька маршрутизаторів: список показує їх у розділі *Connected*, перемикання — одним
+  клацанням, а підключення до вже відкритого просто переходить до нього. Заголовок вікна відповідає маршрутизатору
+  на екрані; першого разу вікно збільшується, щоб умістити сеанс.
+- **Стартовий екран**: збережені маршрутизатори картками з індикатором доступності та затримкою (перевірка TCP кожні
+  15 с), пошук у мережі з розпізнаванням MAC-адрес Teltonika.
+- **Overview**: час роботи, процесор, пам'ять, мобільний сигнал, відомості про пристрій, інтерфейси, усі необроблені
+  властивості.
+- **Interfaces**: швидкості RX/TX (біт/с), обчислені з лічильників байтів, і живий графік трафіку вибраного
+  інтерфейсу (доки ви не виберете свій, стежить за першим активним).
+- **Mobile**: RSRP / SINR / RSRQ / RSSI з оцінкою якості, історія сигналу, відомості про модем.
+- **Стан зв'язку**: коли маршрутизатор перестає відповідати, з'являється банер, а вікно повторює спроби кожні 5 с;
+  після відновлення воно саме входить знову. Перевірка кожні 30 с підтримує сеанс активним.
+- **Меню маршрутизатора на бічній панелі (у стилі WinBox 4)**: у розділі *Configure* пункти Status / Network /
+  Services / System відкривають спливні меню (групи за абеткою, каскадні підменю); кожна сторінка відкривається власною
+  вкладкою або плаваючим вікном («Firewall · Port Forwards»). На RUTX11 це близько 184 сторінок. Поле пошуку вгорі
+  бічної панелі (Ctrl+K) знаходить сторінки за назвою, шляхом у меню або назвою поля. Кожна сторінка створюється з
+  офіційної специфікації OpenAPI від Teltonika для моделі та прошивки маршрутизатора:
+  - колекції (`…/config`): список + форма редагування, Add / Save / Delete, надсилаються лише змінені поля;
+    інструменти списків у стилі WinBox: Enable ✓ / Disable ✗ / Copy / Remove одразу для кількох вибраних записів
+    (клацання з Ctrl/Shift, один груповий запит, якщо API дозволяє), контекстне меню, Ins / Del / Ctrl+S /
+    Ctrl+D / F5, а також експорт та імпорт записів у JSON (наприклад, щоб перенести прокидання портів на інший маршрутизатор);
+  - поля зон та інтерфейсів пропонують на вибір власні зони фаєрвола й інтерфейси маршрутизатора;
+  - окремі налаштування (`…/global`, `…/config/general`): форма + Save;
+  - ендпоінти стану: живі таблиці;
+  - дії (`…/actions/…`): картки зі згенерованими формами параметрів, надсиланням файлів (multipart) і
+    завантаженням файлів (резервні копії, діагностичні архіви) з діалогом збереження;
+  - вкладені розділи (`/modbus/client/tcp/{id}/requests/config`, BGP peers, вузли OPC UA, ...): угорі вибирається
+    батьківський запис (`x-web.parameter_endpoint`), а розділ нижче працює з вибраним.
+  Форми дотримуються підказок `x-web` зі специфікації: підписи, довідка, перемикачі, списки зі зрозумілими назвами,
+  множинний вибір, поля паролів, групи та правила `depends`, які показують або ховають поля. Списки варіантів, залежні
+  від моделі (модеми, слоти SIM, події: `x-schemas`), показують лише те, що є в цьому пристрої. Помилки перевірки
+  від маршрутизатора показуються біля відповідного поля. Якщо є незбережені зміни, перехід до іншого запису спершу
+  запитує підтвердження. Пошук знаходить сторінки за назвою **та за назвою поля** («MTU», «APN», «Listen port»).
+- **Packages**: менеджер пакетів RutOS: встановлені / доступні / оновлення, встановлення, оновлення, видалення,
+  оновлення списку із сервера Teltonika, встановлення з файлу.
+- **SMS** (Monitor): вхідні повідомлення модемів маршрутизатора (`/api/messages`): непрочитані жирним, панель читання,
+  Reply (подвійне клацання), New message (Ctrl+N) з вибором модема та живим лічильником (GSM-7 160 / 153, Unicode
+  70 / 67 символів на SMS), видалення одного або кількох (Del), заповненість пам'яті SIM. Бічна панель показує кількість
+  непрочитаних, а про нові повідомлення сповіщає робочий стіл, навіть коли сторінку SMS закрито (перевірка кожні 30 с).
+- **Data Usage** (Monitor): мобільний трафік за годину / день / місяць (`/api/data_usage`) для всіх модемів, одного
+  модема або однієї SIM: стовпчики отриманого й надісланого (значення під курсором), підсумки й таблиця з експортом у CSV.
+- **Значок у треї**: сповіщення, коли маршрутизатор зник / повернувся, і про нові SMS (не показуються для вікна, на яке
+  ви дивитеся); правою кнопкою — відкриті вікна, *Notifications* увімк. / вимк., Quit.
+- **Log** (Monitor): журнал подій маршрутизатора (`/api/events_log`) з групами All / System / Events / Connections /
+  Network, пошуком на маршрутизаторі, фільтром рівня (попередження + помилки, лише помилки), вибором кількості
+  найновіших записів і режимом *Follow* (оновлення кожні 5 с, нові записи підсвічено, місце в списку зберігається).
+  Правою кнопкою на записі можна показати лише його відправника.
+- **Ping / Traceroute** (Tools): ping, traceroute та NS lookup виконуються *на маршрутизаторі*
+  (`/api/diagnostics/actions/*`). Ping показує надіслано / отримано / втрати / RTT і графік часу відповіді та може
+  повторюватися кожні N секунд до Stop. Останні хости запам'ятовуються. Правою кнопкою на рядку таблиці з IP-адресою
+  (оренди DHCP, ...) — «Ping» / «Traceroute»; з командного рядка працює `--open ping:8.8.8.8`.
 - **Backup & Firmware** (Tools):
-  - *Backup*: download a configuration backup in one click (optionally encrypted with a password), named
-    `<model>_<router>_<date>.tar.gz`; restore from a file (upload, confirm, apply; the router restarts and
-    comes up at the backup's LAN address); save / remove the router's *user's default configuration*.
-  - *Firmware*: installed version, kernel and build date; check Teltonika's server (latest and stable
-    version, size) and let the router download the update with a progress bar (Cancel works); or upload a
-    `.bin` image with an upload progress bar. Either way the router checks the image first and the result is
-    shown (valid, for this hardware, signed, newer); *Keep settings* is offered when the image allows it;
-    *Upgrade* asks before flashing. `--open firmware` / `--open backup` open the page on that tab.
-  - After a reboot, an upgrade or a restored backup the window knows the restart is expected: the banner
-    says "restarting" instead of raising an offline alarm, it checks every 5 s, logs in again, refreshes the
-    firmware version and notifies when the router is back.
-- **Fleet** (launcher, third tab): one row per saved router with its live state, polled with the saved
-  credentials (four at a time, every 60 s while the tab is open, *Refresh* for now): online + latency, model,
-  firmware, update available on Teltonika's server (checked every 30 min), uptime, load, RAM, mobile signal
-  (RSRP and quality) and operator / network type. Rows that don't answer say why (offline, login failed, no saved
-  password). Double-click connects; right-click: Connect, Open firmware page, Back up…, Check again, copy / CSV.
-  The search box filters it; columns can be hidden like in any table.
-  **Groups**: a *Group* column and a group filter; right-click *Set group…* (several routers at once, existing groups
-  offered) and *Select group "X"* (then any bulk action runs on that group). **Inventory**: serial number, MAC, IMEI
-  and SIM ICCID are collected too (hidden columns, show them from the header menu); *Export…* writes a CSV of all
-  routers (name, address, group, model, serial, MAC, firmware, firmware on the server, IMEI, ICCID, operator, uptime,
-  state) with a UTF-8 BOM, so Excel shows Cyrillic names right.
-  **Alerts** (button in the Fleet tab): rules over the polled states, each reported once when it starts and once when
-  it is over: not answering for longer than N minutes / back online, mobile signal (RSRP) below a limit (3 dB of
-  hysteresis), CPU load and memory above limits (off by default), router restarted (uptime started again), new firmware
-  on Teltonika's server. Events go to the Events list (the button shows how many are new) and to desktop notifications
-  (click opens the list); routers with a problem going on get an amber dot. With *Watch the routers in the background*
-  (on by default) the fleet is polled every minute while TeltoBox runs, not only while the Fleet tab is open.
-  **Bulk actions**: select routers (Ctrl/Shift-click), right-click: *Update firmware…* (each router downloads its newest
-  firmware from Teltonika's server, it is checked, flashed keeping settings, and TeltoBox waits until the router answers
-  with the new version; up-to-date routers are skipped), *Take snapshot* (configuration snapshots into each router's
-  Snapshots folder), *Reboot…*. Two routers at a time, a status line per router, Cancel skips the ones not started.
-  Reboot and firmware ask first.
-  **Schedule** (Alerts → Schedule): daily backups of every saved router at a set time into `<folder>/<router>/`
-  (default `Documents/TeltoBox backups`, the newest N kept per router), and daily configuration snapshots (the newest
-  N kept). When a router's new snapshot differs from the one before, a "configuration changed" event says how many
-  changes on how many pages (open Snapshots to see them). Results of each run are events too (failed routers listed).
-  Jobs run while TeltoBox is running; a job missed while the PC was off runs when TeltoBox starts later that day.
-  *Back up all now* / *Snapshot all now* run them right away.
-- **Clients** (Monitor, replaces *DHCP Leases*): every device on the router's networks in one list, merged by MAC
-  from DHCP leases (name, lease left), the ARP table (answering / not seen recently / not answering, shown as a
-  coloured dot) and the router's topology scan (*Scan network*: finds devices without DHCP, adds the vendor).
-  Double-click pings the device from the router; right-click: Ping, Traceroute, **Wake on LAN**, copy / CSV.
-  Filter box, sortable by address, reloads every 15 s.
-- **Speed Test** (Tools): the router measures its own internet speed (`/api/speedtest`): pick a server from the
-  router's list (nearest marked) or let it choose, live download / upload tiles and graph, WAN / ISP / public IP,
-  and the results of this session (copy / CSV). It uses the router's WAN, so on mobile it costs data.
-- **Snapshots** (Tools): *Take snapshot* reads every settings page of the router (the pages its API spec lists for
-  this model; read-only) and keeps it as JSON in `%APPDATA%/TeltoBox/TeltoBox/snapshots/<router>`. *Compare with router
-  now* shows what changed since a snapshot; *Compare selected* compares two snapshots (also imported ones, e.g. from
-  another router). Changes are grouped by page, then by entry (list entries are matched by their id, so reordering is
-  not a change): added / removed entries, and changed fields with before / after. Passwords and keys only show that
-  they changed. Double-click a page to open it. *Save current state* keeps the read made for a comparison; More: import,
-  export, show folder, delete.
-  **Restore**: after *Compare with router now*, tick changes (a page or an entry ticks everything restorable in it) and
-  *Restore checked…*: changed fields get their snapshot value back (one PUT per entry), entries that were removed are
-  added again (POST), entries added since are deleted (DELETE). It asks first, then compares again and shows what is
-  still different. Not restored, with the reason in the tooltip: passwords / keys, read-only fields, values inside
-  lists, whole pages that appeared or went away (packages). With an imported snapshot of another router this copies
-  settings between routers.
-- **Back up all routers** (launcher, *Saved* tab → *Back up…*, or right-click a router): tick routers, pick a
-  folder (`Documents/TeltoBox backups` by default), optional encryption; backups are taken two at a time and
-  each row shows its result. Routers without a saved password are skipped.
-- **Tables everywhere**: right-click the header to hide / show columns (remembered per page), drag headers
-  to reorder; right-click a row for Copy value / Copy rows / Export as CSV; Ctrl+C copies the selected rows.
-- **Terminal** (Tools): an SSH session to the router *inside the app*. The system's OpenSSH client runs in a
-  pseudo terminal (Windows: ConPTY, built into Windows 10 1809+ with `ssh.exe`; Linux: `forkpty` with
-  `openssh-client`), drawn by TeltoBox's own VT100 / xterm emulator: 16 / 256 / 24-bit colours, full-screen
-  programs (`top`, `vi`, `nano`, `htop`, `less`), 5000 lines of history (Shift+PgUp/PgDn, wheel), mouse selection
-  (double-click = word), Ctrl+Shift+C / Ctrl+Shift+V (Shift+Insert, middle click), bracketed paste, Ctrl+wheel to
-  zoom, window title from the shell. `user@host:port` can be changed in the bar (the port is remembered per router);
-  *Type saved password* answers the first password prompt with the router's saved password; after the session ends,
-  Enter connects again and the old output stays in the history. A new router key is accepted the first time
-  (`StrictHostKeyChecking=accept-new`); a *changed* key is refused by ssh. The button on the right opens the system's
-  own terminal instead.
-- **API Explorer**, reboot.
-- Pages open as tabs; "Floating windows" in the sidebar (Ctrl+Shift+F) switches to WinBox-style windows:
-  drag the title to move (snaps to the area edges and to other windows), drag any edge to resize,
-  double-click the title to maximize, right-click the empty area for Tile / Cascade / Close all / Back to tabs.
-  The mode, window sizes and positions are remembered (`%APPDATA%/TeltoBox/TeltoBox.ini`).
-- **Workspace per router**: the pages that were open (and their floating positions) are reopened the
-  next time you connect to the same router. `--open` on the command line overrides it.
+  - *Backup*: резервна копія конфігурації одним клацанням (за бажанням зашифрована паролем) з назвою
+    `<model>_<router>_<date>.tar.gz`; відновлення з файлу (надіслати, підтвердити, застосувати; маршрутизатор
+    перезапускається та з'являється за LAN-адресою з копії); збереження / видалення *user's default configuration*.
+  - *Firmware*: встановлена версія, ядро й дата збирання; перевірка сервера Teltonika (найновіша та стабільна
+    версії, розмір), після чого маршрутизатор сам завантажує оновлення з індикатором перебігу (Cancel працює); або
+    надсилання образу `.bin` з індикатором. В обох випадках маршрутизатор спершу перевіряє образ, і результат
+    показано (коректний, для цього пристрою, підписаний, новіший); *Keep settings* пропонується, коли образ це
+    дозволяє; *Upgrade* питає перед прошиванням. `--open firmware` / `--open backup` відкривають сторінку на цій вкладці.
+  - Після перезавантаження, оновлення чи відновлення копії вікно знає, що перезапуск очікуваний: банер
+    повідомляє «restarting» замість тривоги, перевіряє кожні 5 с, входить знову, оновлює версію прошивки
+    та сповіщає, коли маршрутизатор повернувся.
+- **Fleet** (третя вкладка стартового екрана): рядок на кожен збережений маршрутизатор з його живим станом, опитування
+  зі збереженими обліковими даними (по чотири одночасно, кожні 60 с, поки вкладку відкрито, *Refresh* — негайно):
+  доступність + затримка, модель, прошивка, наявність оновлення на сервері Teltonika (перевірка кожні 30 хв), час
+  роботи, навантаження, RAM, мобільний сигнал (RSRP та якість) і оператор / тип мережі. Рядки без відповіді пояснюють
+  причину (недоступний, помилка входу, немає збереженого пароля). Подвійне клацання підключає; правою кнопкою: Connect,
+  Open firmware page, Back up…, Check again, копіювання / CSV. Поле пошуку фільтрує список; стовпці можна ховати, як у
+  будь-якій таблиці.
+  **Групи**: стовпець *Group* і фільтр груп; правою кнопкою *Set group…* (для кількох маршрутизаторів одразу, з
+  пропозицією наявних груп) і *Select group "X"* (далі будь-яка групова дія виконується для цієї групи).
+  **Інвентаризація**: збираються також серійний номер, MAC, IMEI та ICCID SIM-картки (приховані стовпці, вмикаються з
+  меню заголовка); *Export…* записує CSV з усіма маршрутизаторами (назва, адреса, група, модель, серійний номер, MAC,
+  прошивка, прошивка на сервері, IMEI, ICCID, оператор, час роботи, стан) з UTF-8 BOM, тож Excel правильно показує
+  кирилицю.
+  **Alerts** (кнопка на вкладці Fleet): правила для опитаних станів; про кожну подію повідомляється один раз, коли вона
+  почалася, і один раз, коли минула: немає відповіді довше N хвилин / знову на зв'язку, мобільний сигнал (RSRP) нижчий
+  за поріг (гістерезис 3 дБ), навантаження процесора та пам'яті вище за пороги (типово вимкнено), маршрутизатор
+  перезапустився (час роботи почався знову), нова прошивка на сервері Teltonika. Події йдуть у список Events (кнопка
+  показує кількість нових) і в сповіщення робочого столу (клацання відкриває список); маршрутизатори з поточною
+  проблемою мають жовтогарячу позначку. З *Watch the routers in the background* (типово ввімкнено) парк опитується
+  щохвилини, поки TeltoBox працює, а не лише поки відкрито вкладку Fleet.
+  **Групові дії**: виберіть маршрутизатори (клацання з Ctrl/Shift), правою кнопкою: *Update firmware…* (кожен
+  маршрутизатор завантажує найновішу прошивку із сервера Teltonika, її перевіряють і встановлюють зі збереженням
+  налаштувань, а TeltoBox чекає, доки маршрутизатор відповість з новою версією; уже оновлені пропускаються), *Take
+  snapshot* (знімки конфігурації в теку Snapshots кожного маршрутизатора), *Reboot…*. Одночасно по два маршрутизатори,
+  рядок стану для кожного, Cancel пропускає ті, що ще не почалися. Перед перезавантаженням і прошиванням програма
+  перепитує.
+  **Розклад** (Alerts → Schedule): щоденні резервні копії всіх збережених маршрутизаторів у заданий час у
+  `<folder>/<router>/` (типово `Documents/TeltoBox backups`, зберігаються N найновіших для кожного) і щоденні знімки
+  конфігурації (зберігаються N найновіших). Якщо новий знімок відрізняється від попереднього, подія «configuration
+  changed» повідомляє, скільки змін на скількох сторінках (подробиці — у Snapshots). Результати кожного запуску теж є
+  подіями (з переліком невдалих маршрутизаторів). Завдання виконуються, поки TeltoBox працює; пропущене через вимкнений
+  ПК виконається, коли TeltoBox запуститься пізніше того ж дня. *Back up all now* / *Snapshot all now* запускають їх
+  одразу.
+- **Clients** (Monitor, замість *DHCP Leases*): усі пристрої в мережах маршрутизатора одним списком, об'єднані за MAC
+  з оренд DHCP (назва, залишок оренди), таблиці ARP (відповідає / давно не помічений / не відповідає, показано
+  кольоровою крапкою) та сканування топології (*Scan network*: знаходить пристрої без DHCP, додає виробника).
+  Подвійне клацання пінгує пристрій з маршрутизатора; правою кнопкою: Ping, Traceroute, **Wake on LAN**, копіювання / CSV.
+  Поле фільтра, сортування за адресою, оновлення кожні 15 с.
+- **Speed Test** (Tools): маршрутизатор вимірює швидкість власного інтернету (`/api/speedtest`): виберіть сервер зі
+  списку маршрутизатора (найближчий позначено) або довірте вибір йому; живі показники та графік завантаження й
+  вивантаження, WAN / провайдер / публічна IP-адреса та результати цього сеансу (копіювання / CSV). Використовується WAN
+  маршрутизатора, тож через мобільну мережу це витрачає трафік.
+- **Snapshots** (Tools): *Take snapshot* зчитує всі сторінки налаштувань маршрутизатора (ті, що специфікація API
+  називає для цієї моделі; лише читання) і зберігає їх як JSON у `%APPDATA%/TeltoBox/TeltoBox/snapshots/<router>`.
+  *Compare with router now* показує, що змінилося від часу знімка; *Compare selected* порівнює два знімки (зокрема
+  імпортовані, наприклад з іншого маршрутизатора). Зміни згруповано за сторінками, потім за записами (записи списків
+  зіставляються за id, тому зміна порядку не є зміною): додані / видалені записи та змінені поля зі значеннями до й
+  після. Для паролів і ключів видно лише сам факт зміни. Подвійне клацання відкриває сторінку. *Save current state*
+  зберігає зчитане для порівняння; More: імпорт, експорт, показати теку, видалити.
+  **Відновлення**: після *Compare with router now* позначте зміни (позначка на сторінці або записі охоплює все, що в
+  ньому можна відновити) і натисніть *Restore checked…*: змінені поля отримують значення зі знімка (один PUT на запис),
+  видалені записи додаються знову (POST), додані після знімка видаляються (DELETE). Програма спершу перепитує, потім
+  порівнює ще раз і показує, що досі відрізняється. Не відновлюються (причина в підказці): паролі / ключі, поля лише
+  для читання, значення всередині списків, цілі сторінки, які з'явилися або зникли (пакети). З імпортованим знімком
+  іншого маршрутизатора це переносить налаштування між маршрутизаторами.
+- **Резервні копії всіх маршрутизаторів** (стартовий екран, вкладка *Saved* → *Back up…* або правою кнопкою на
+  маршрутизаторі): позначте маршрутизатори, виберіть теку (типово `Documents/TeltoBox backups`), за бажанням —
+  шифрування; копії знімаються по дві одночасно, і кожен рядок показує результат. Маршрутизатори без збереженого пароля
+  пропускаються.
+- **Таблиці всюди однакові**: правою кнопкою на заголовку можна сховати / показати стовпці (запам'ятовується для кожної
+  сторінки), перетягуванням заголовків — змінити порядок; правою кнопкою на рядку: Copy value / Copy rows / Export as
+  CSV; Ctrl+C копіює вибрані рядки.
+- **Terminal** (Tools): сеанс SSH з маршрутизатором *просто в програмі*. Системний клієнт OpenSSH працює у
+  псевдотерміналі (Windows: ConPTY, вбудований у Windows 10 1809+ разом з `ssh.exe`; Linux: `forkpty` з
+  `openssh-client`), а малює його власний емулятор VT100 / xterm: 16 / 256 / 24-бітні кольори, повноекранні
+  програми (`top`, `vi`, `nano`, `htop`, `less`), 5000 рядків історії (Shift+PgUp/PgDn, коліщатко), виділення мишею
+  (подвійне клацання = слово), Ctrl+Shift+C / Ctrl+Shift+V (Shift+Insert, середня кнопка), bracketed paste, Ctrl+коліщатко
+  для масштабу, заголовок вікна від оболонки. `user@host:port` можна змінити на панелі (порт запам'ятовується для
+  кожного маршрутизатора); *Type saved password* відповідає на перший запит пароля збереженим паролем маршрутизатора;
+  після завершення сеансу Enter підключає знову, а попередній вивід лишається в історії. Новий ключ маршрутизатора
+  приймається першого разу (`StrictHostKeyChecking=accept-new`); *змінений* ключ ssh відхиляє. Кнопка праворуч відкриває
+  натомість системний термінал.
+- **API Explorer**, перезавантаження.
+- Сторінки відкриваються вкладками; «Floating windows» на бічній панелі (Ctrl+Shift+F) перемикає на вікна у стилі WinBox:
+  перетягуйте за заголовок (прилипають до країв області та інших вікон), тягніть будь-який край, щоб змінити розмір,
+  двічі клацніть заголовок, щоб розгорнути; правою кнопкою на порожньому місці: Tile / Cascade / Close all / Back to tabs.
+  Режим, розміри й розташування вікон запам'ятовуються (`%APPDATA%/TeltoBox/TeltoBox.ini`).
+- **Робочий простір для кожного маршрутизатора**: сторінки, які були відкриті (і розташування їхніх вікон), відкриються
+  знову під час наступного підключення до того самого маршрутизатора. `--open` у командному рядку має перевагу.
 
-### Where the settings pages come from
+### Звідки беруться сторінки налаштувань
 
-`SpecProvider` reads Teltonika's index `https://developers.teltonika-networks.com/docs/available-docs.json`
-(family → device → firmware → spec file), picks the spec for the router's model and firmware
-(exact version, else the newest one not newer than the router), downloads it once (~3.5 MB) and caches it in
-`%APPDATA%/TeltoBox/TeltoBox/specs`. This needs internet on the PC the first time; afterwards the cache
-is used. A spec file can also be loaded by hand from the Router settings page. Deep links work from the
-command line: `--open "settings:Network/Firewall/Port Forwards"` (`#Actions` selects a tab).
+`SpecProvider` читає індекс Teltonika `https://developers.teltonika-networks.com/docs/available-docs.json`
+(сімейство → пристрій → прошивка → файл специфікації), вибирає специфікацію для моделі та прошивки маршрутизатора
+(точну версію, інакше найновішу з не новіших за маршрутизатор), завантажує її один раз (~3,5 МБ) і зберігає в
+`%APPDATA%/TeltoBox/TeltoBox/specs`. Першого разу на ПК потрібен інтернет, далі використовується кеш. Файл специфікації
+можна також завантажити вручну зі сторінки Router settings. З командного рядка працюють прямі посилання:
+`--open "settings:Network/Firewall/Port Forwards"` (`#Actions` вибирає вкладку).
 
-Connections to routers never use a system proxy (they are on the local network; WPAD lookups could
-stall logins for tens of seconds).
+Підключення до маршрутизаторів ніколи не йдуть через системний проксі (вони в локальній мережі, а пошук WPAD
+міг би затримувати вхід на десятки секунд).
 
-## Diagnostics
+## Діагностика
 
 ```powershell
-$env:TELTOBOX_LOG = "$env:TEMP\teltobox.log"           # write Qt log output to a file
-$env:QT_LOGGING_RULES = "teltobox.api.debug=true"      # trace every API request / reply
+$env:TELTOBOX_LOG = "$env:TEMP\teltobox.log"           # писати журнал Qt у файл
+$env:QT_LOGGING_RULES = "teltobox.api.debug=true"      # простежити кожен запит / відповідь API
 ```
 
-If the app crashes, the stack trace is written to `%TEMP%\teltobox-crash.txt`
-(symbol names need the PDB, i.e. a Debug build).
+Якщо програма аварійно завершилася, стек викликів записано в `%TEMP%\teltobox-crash.txt`
+(для назв функцій потрібен PDB, тобто збірка Debug).
 
-## Tests
+## Тести
 
 ```powershell
 $env:QT_QPA_PLATFORM = "offscreen"; build/Debug/teltobox-tests.exe -o results.txt,txt
 ```
 
-| Test | Covers |
+| Тест | Що охоплює |
 |---|---|
-| `teltobox-tests` | floating window frame: move, edge snapping, resize, minimum size, maximize |
-| `teltobox-spec-tests` | spec download / cache, firmware matching, menu tree, collections, nested sections, model-dependent options, field order and labels, actions, uploads |
-| `teltobox-secrets-tests` | saved passwords: DPAPI / Secret Service round trip, nothing readable in `devices.json`, keyring entry removed with the router, base64 fallback without a keyring |
-| `teltobox-terminal-tests` | VT emulator (text, wrap, erase, insert / delete, colours, scroll region, history, resize, alternate screen, status reports, title, UTF-8 split, line drawing), key mapping, a program in the pseudo terminal, the saved-password prompt, a real `ssh` to a closed port |
-| `teltobox-window-tests` | one-window flow against `rutos-mock`: a connected router opens inside the main window (no second window, title follows it), *Routers* keeps the session and *Connected* goes back to it, reconnecting reuses the session, *Disconnect* returns to the list |
-| `teltobox-settings-tests` | form change tracking, `depends` visibility, error mapping, search by field name; end-to-end rule edit, nested section, bulk enable / disable / copy / remove, zone suggestions and router validation against `rutos-mock` (skipped when the mock is not running); ping output parsing, log levels, CSV / copy / column chooser; ping, traceroute and the events log (groups, search, levels) against the mock; SMS part counting, data usage parsing; SMS read / send / delete and data usage against the mock; backup file names, firmware check / FOTA progress parsing, Fleet answer parsing, speed test phases and server choice; Fleet (online / wrong password / no password / offline, cells, filter) and a speed test (done + unreachable server) against the mock; merging of DHCP / ARP / scan entries; Clients against the mock (ARP-only device, scan, filter, Wake on LAN good / bad MAC, double-click ping); backup download (plain + encrypted), user's default, batch backup (good / wrong password / no password), restore and firmware upgrade (server download, rejected and good image, restart, new version) against the mock |
+| `teltobox-tests` | рамка плаваючого вікна: переміщення, прилипання до країв, зміна розміру, мінімальний розмір, розгортання |
+| `teltobox-spec-tests` | завантаження / кеш специфікацій, підбір прошивки, дерево меню, колекції, вкладені розділи, варіанти залежно від моделі, порядок і підписи полів, дії, надсилання файлів |
+| `teltobox-secrets-tests` | збережені паролі: шифрування й розшифрування через DPAPI / Secret Service, нічого читабельного в `devices.json`, видалення запису сховища разом з маршрутизатором, запасний base64 без сховища |
+| `teltobox-terminal-tests` | емулятор VT (текст, перенесення, стирання, вставлення / видалення, кольори, область прокручування, історія, зміна розміру, альтернативний екран, звіти стану, заголовок, розірваний UTF-8, псевдографіка), відповідність клавіш, програма у псевдотерміналі, запит збереженого пароля, справжній `ssh` до закритого порту |
+| `teltobox-window-tests` | робота в одному вікні проти `rutos-mock`: підключений маршрутизатор відкривається в головному вікні (без другого вікна, заголовок відповідає), *Routers* зберігає сеанс, а *Connected* повертає до нього, повторне підключення використовує той самий сеанс, *Disconnect* повертає до списку |
+| `teltobox-settings-tests` | відстеження змін у формі, видимість за `depends`, прив'язка помилок, пошук за назвою поля; наскрізне редагування правила, вкладений розділ, групові enable / disable / copy / remove, пропозиції зон і перевірка на маршрутизаторі проти `rutos-mock` (пропускається, якщо імітатор не запущено); розбір виводу ping, рівні журналу, CSV / копіювання / вибір стовпців; ping, traceroute та журнал подій (групи, пошук, рівні) проти імітатора; підрахунок частин SMS, розбір обліку трафіку; читання / надсилання / видалення SMS та облік трафіку проти імітатора; назви файлів копій, розбір перевірки прошивки та перебігу FOTA, розбір відповідей Fleet, етапи тесту швидкості та вибір сервера; Fleet (на зв'язку / хибний пароль / без пароля / недоступний, клітинки, фільтр) і тест швидкості (завершений + недоступний сервер) проти імітатора; об'єднання записів DHCP / ARP / сканування; Clients проти імітатора (пристрій лише з ARP, сканування, фільтр, Wake on LAN з правильним / хибним MAC, ping подвійним клацанням); завантаження копії (звичайної + зашифрованої), user's default, групове копіювання (правильний / хибний пароль / без пароля), відновлення й оновлення прошивки (завантаження із сервера, відхилений і правильний образ, перезапуск, нова версія) проти імітатора |
 
-README screenshots (`docs/screenshots/` in the repository root) come from a test with its own profile and demo
-routers on `rutos-mock`, so no real address book shows up:
+Знімки екрана для README (`docs/screenshots/` у корені репозиторію) робить тест із власним профілем і демонстраційними
+маршрутизаторами на `rutos-mock`, тож справжня адресна книга в них не потрапляє:
 
 ```powershell
 $env:QT_QPA_PLATFORM = "windows"; $env:TELTOBOX_README_SHOTS = "..\docs\screenshots"
 build/Release/teltobox-window-tests.exe readmeScreenshots
 ```
 
-## Check a real router (read-only)
+## Перевірка справжнього маршрутизатора (лише читання)
 
 ```powershell
-./tools/run-probe.ps1 192.168.1.1 admin -Out probe-result   # asks for the password; add -Https if needed
+./tools/run-probe.ps1 192.168.1.1 admin -Out probe-result   # запитає пароль; за потреби додайте -Https
 ```
 
-`teltobox-probe` logs in, reads every endpoint the pages use (and runs them through TeltoBox's own parsers), reads
-every settings page of the router's menu from its API spec, and saves page screenshots made with the router's data.
-It changes nothing: GET requests only, plus a ping of the router itself. The report (`report.txt`, `responses/`,
-`pages/`) masks IMEI / IMSI / ICCID, serial numbers, phone numbers, SMS text, MAC and IP addresses.
+`teltobox-probe` входить, зчитує всі ендпоінти, які використовують сторінки (і проганяє їх через власні парсери
+TeltoBox), зчитує всі сторінки налаштувань із меню маршрутизатора за його специфікацією API та зберігає знімки сторінок
+із даними маршрутизатора. Вона нічого не змінює: лише запити GET і ping самого маршрутизатора. У звіті (`report.txt`,
+`responses/`, `pages/`) приховано IMEI / IMSI / ICCID, серійні номери, номери телефонів, тексти SMS, MAC- та IP-адреси.
 
-Checked on a RUT260 (RutOS 7.24.3): its `static.model` is the board name "Teltonika RUT2M" while the spec lists models
-by product name, so the product name comes from `static.device_name` ("RUT260"); without that only 59 of 385 menu
-pages showed. Pages of optional packages that aren't installed (about half of them on a stock RUT260) answer
-"not implemented" (122 / 404 / 501): the page then says so and offers the Packages page. 7.24 also lists packages with `type` / `type_str` / `tlt_name` instead of `installed` / `installed_version`.
+Перевірено на RUT260 (RutOS 7.24.3): його `static.model` — це назва плати «Teltonika RUT2M», а специфікація перелічує
+моделі за назвою продукту, тому назва береться зі `static.device_name` («RUT260»); без цього показувалося лише 59 з 385
+сторінок меню. Сторінки необов'язкових пакетів, яких не встановлено (приблизно половина на стандартному RUT260),
+відповідають «not implemented» (122 / 404 / 501): тоді сторінка так і каже та пропонує перейти до Packages. Версія 7.24
+також описує пакети полями `type` / `type_str` / `tlt_name` замість `installed` / `installed_version`.
 
-## Develop without a router
+## Розробка без маршрутизатора
 
-`rutos-mock.exe` is a fake RutOS API (login `admin` / `admin01`, live random-walk signal and traffic).
-It also loads the newest cached spec (or `--spec <file>`) and answers every path in it: collections are
-kept in memory (GET / POST / PUT / DELETE), single settings can be changed, status endpoints return the
-spec's examples, actions succeed and downloads return a file. Port fields reject non-numbers with a 422
-error so field validation can be tried. The package manager is stateful. Ping / traceroute / nslookup return
-BusyBox-like output (`10.255.x.x` never answers), and the events log grows by a random entry every 7 s.
-The SMS inbox has a few messages (a new one arrives every 90 s; sending checks the number), and data usage
-returns stable numbers per interval / modem / SIM. Backups can be downloaded (gzip, or 7z when encrypted),
-uploaded (non-archives are refused) and applied; firmware is `RUTX_R_00.07.20` with `00.07.21` "on the
-server" (download takes ~4 s); an uploaded image is valid unless it starts with `BAD`, and its version is read
-from the file (`RUTX_R_00.07.xx` in the first bytes). The ARP table adds a printer without a DHCP lease, the topology scan (~3 s) also finds a NAS, and Wake on LAN
-checks the MAC. The speed test offers three servers and takes ~7 s (≈49 Mbit/s down, ≈15 up); a URL with "unreachable"
-is refused. Reboot, firmware upgrade and backup restore make the mock
-**restart**: it stops answering for 8 s (`RUTOS_MOCK_RESTART_SECS`, 0 = off) and forgets all sessions.
+`rutos-mock.exe` — імітатор RutOS API (вхід `admin` / `admin01`, сигнал і трафік змінюються випадковим чином).
+Він також завантажує найновішу специфікацію з кешу (або `--spec <file>`) і відповідає на кожен шлях із неї: колекції
+зберігаються в пам'яті (GET / POST / PUT / DELETE), окремі налаштування можна змінювати, ендпоінти стану повертають
+приклади зі специфікації, дії завершуються успішно, а завантаження повертають файл. Поля портів відхиляють нечислові
+значення з помилкою 422, тож можна випробувати перевірку полів. Менеджер пакетів пам'ятає стан. Ping / traceroute /
+nslookup повертають вивід, схожий на BusyBox (`10.255.x.x` ніколи не відповідає), а журнал подій поповнюється випадковим
+записом кожні 7 с. У вхідних SMS є кілька повідомлень (нове надходить кожні 90 с; під час надсилання перевіряється
+номер), а облік трафіку повертає сталі числа для інтервалу / модема / SIM. Резервні копії можна завантажити (gzip або 7z,
+якщо зашифровано), надіслати (не архіви відхиляються) та застосувати; прошивка — `RUTX_R_00.07.20`, а «на сервері» —
+`00.07.21` (завантаження триває ~4 с); надісланий образ вважається правильним, якщо не починається з `BAD`, а його версія
+читається з файлу (`RUTX_R_00.07.xx` у перших байтах). Таблиця ARP додає принтер без оренди DHCP, сканування топології
+(~3 с) знаходить ще й NAS, а Wake on LAN перевіряє MAC. Тест швидкості пропонує три сервери й триває ~7 с (≈49 Мбіт/с
+завантаження, ≈15 вивантаження); URL зі словом «unreachable» відхиляється. Перезавантаження, оновлення прошивки та
+відновлення копії змушують імітатор **перезапуститися**: він не відповідає 8 с (`RUTOS_MOCK_RESTART_SECS`, 0 = вимкнено)
+і забуває всі сеанси.
 
 ```powershell
 build/Debug/rutos-mock.exe --port 8080
 build/Debug/teltobox.exe --http 127.0.0.1:8080 admin admin01
 ```
 
-`/api/ddns/...` answers "code 122: not implemented" in the mock, like a router without the DDNS package: the
-DDNS settings page shows "Not installed on this router" with a button to the Packages page.
-`/api/wireless/...` is intentionally missing in the mock, to show how a
-"code 122: Endpoint not implemented" answer looks in the UI.
+На `/api/ddns/...` імітатор відповідає «code 122: not implemented», як маршрутизатор без пакета DDNS: сторінка
+налаштувань DDNS показує «Not installed on this router» з кнопкою переходу до Packages.
+`/api/wireless/...` в імітаторі навмисно відсутній, щоб показати, як відповідь
+«code 122: Endpoint not implemented» виглядає в інтерфейсі.
 
-## Look and brand
+## Вигляд і бренд
 
-- Mark: "Port T", a rounded tile with an Ethernet-port T cut out of it. Sources in `branding/`
-  (`teltobox-mark.svg`, a simpler `teltobox-mark-small.svg` for 16 to 32 px, black and white versions).
-  Brand colour `#1FA2B3`. In code: `Icons::brandMark()`; the app, tray and exe icons are built from it.
-- Theme: graphite neutrals (`#141415` window, `#0f0f10` sidebar on dark; `#fafafa` / `#f4f4f5` on light),
-  one teal accent (`#3cc0cf` dark, `#0e7d8b` light) kept for focus, selection in tables, progress and
-  "update available". The primary button is off-white with dark text on dark, ink on light.
-- Selected navigation rows and checked tools are one surface step up, not coloured.
-- Labels in sentence case, weights 400 to 600, tabular figures app-wide (Qt 6.7+).
-- Status dots are drawn as small panel LEDs.
-- `packaging/windows/teltobox.ico` comes from `teltobox --export-icon <dir>` packed into one .ico.
+- Знак: «Port T», заокруглена плитка з вирізаною в ній літерою T у формі порту Ethernet. Вихідні файли — у `branding/`
+  (`teltobox-mark.svg`, простіший `teltobox-mark-small.svg` для 16–32 px, чорна та біла версії).
+  Колір бренду `#1FA2B3`. У коді: `Icons::brandMark()`; з нього створюються значки програми, трею та exe.
+- Тема: графітові нейтральні кольори (вікно `#141415`, бічна панель `#0f0f10` у темній; `#fafafa` / `#f4f4f5` у світлій),
+  один бірюзовий акцент (`#3cc0cf` у темній, `#0e7d8b` у світлій) лише для фокуса, виділення в таблицях, перебігу та
+  «update available». Основна кнопка в темній темі майже біла з темним текстом, у світлій — темна.
+- Вибрані рядки навігації та ввімкнені інструменти на один тон світліші за поверхню, а не кольорові.
+- Підписи з великої літери лише на початку, насиченість 400–600, цифри однакової ширини в усій програмі (Qt 6.7+).
+- Індикатори стану намальовано як маленькі світлодіоди на панелі.
+- `packaging/windows/teltobox.ico` створено з `teltobox --export-icon <dir>` і запаковано в один .ico.
 
-## Layout
+## Структура
 
-| Path | What |
+| Шлях | Що це |
 |---|---|
-| `src/api/RutosClient` | async RutOS API client: bearer token, auto re-login, self-signed TLS, no proxy |
-| `src/api/Endpoints.h` | endpoint paths used by the hand-made pages (Overview, Mobile, ...) |
-| `src/api/ApiSpec` | OpenAPI parser: menu tree (`x-web.menu`), endpoint kinds, `$ref`/`allOf` resolution, fields in spec order |
-| `src/api/SpecProvider` | picks, downloads, caches and parses the spec for a model + firmware |
-| `src/ui/SpecForm` | form generated from schema fields (input types, enums, depends, errors, change tracking) |
-| `src/ui/ConfigPage` | one WebUI page: collection editor, single editor, status tables, actions panel |
-| `src/ui/DeviceWindow` (router menu) | spec menu → sidebar flyouts, quick search, one window per page |
-| `src/ui/SettingsBrowser` | alternative all-in-one tree view of the menu (not in the sidebar any more) |
-| `src/ui/PackagesView` | Package Manager page |
-| `src/core/DeviceStore` | address book (`devices.json`); passwords through `SecretBox` |
-| `src/core/SecretBox` | saved passwords: DPAPI (Windows), Secret Service via libsecret (Linux), base64 fallback |
-| `packaging/linux/` | `.desktop` entry and icon for the RPM / tar.gz |
-| `packaging/windows/` | exe icon (`teltobox.ico`) and version info resource |
-| `tools/build-static-qt.ps1` | builds the static Qt for the single exe |
-| `tools/probe/`, `tools/run-probe.ps1` | read-only check of a real router (report + page screenshots) |
-| `src/core/Format` | value formatting: bytes, bit rates, durations, readable column names |
-| `src/core/CrashHandler` | stack trace on crash (stderr + `%TEMP%\teltobox-crash.txt`) |
-| `src/net/NeighborScanner` | subnet probe + ARP table, Teltonika MAC OUI detection |
-| `src/net/ReachabilityProbe` | periodic TCP reachability / latency of saved routers |
-| `src/ui/Theme`, `Icons`, `Widgets` | design tokens + style sheet, SVG icon set and brand mark, cards / metric tiles, LED status dot |
-| `branding/` | TeltoBox mark (SVG masters, renders, concept sheet) |
-| `src/ui/LauncherWindow` | the main window: connect panel, Saved / Discovered / Fleet lists, connected router sessions as pages |
-| `src/ui/DeviceWindow` | sidebar, tabs / floating windows, link-health banner, API log, terminal, reboot |
-| `src/ui/FloatingFrame` | frame of a floating window: title bar, shadow, move / snap / resize |
-| `src/ui/DashboardView` | Overview page |
-| `src/ui/InterfacesView` | interfaces table with rates + traffic graph |
-| `src/ui/JsonTableView` | generic live table for any endpoint (adapts to the JSON shape, derives rates) |
-| `src/ui/MobileView` | modem signal tiles + graph |
-| `src/ui/SignalGraph` | live line graph (fixed ranges or auto-scale) |
-| `src/ui/ApiExplorer` | send any request, see highlighted JSON / table |
-| `src/ui/MessagesView` | SMS inbox, reading pane, compose dialog |
-| `src/ui/UsageView` | mobile data usage: bar chart + table |
-| `src/ui/Tray` | tray icon and desktop notifications |
-| `src/ui/LogView` | router events log with groups, search, levels, follow |
-| `src/ui/ToolsView` | ping / traceroute / nslookup on the router |
-| `src/api/Backup` | backup download helper, file naming, batch runner for several routers |
-| `src/ui/MaintenanceView` | Backup & Firmware page |
-| `src/ui/BatchBackupDialog` | launcher: back up several saved routers |
-| `src/api/Fleet` | polls all saved routers (state, firmware, update, uptime, load, RAM, signal) |
-| `src/ui/FleetView` | launcher Fleet tab, alerts dialog |
-| `src/api/FleetAlerts` | alert rules over the fleet's states (start / end events) |
-| `src/ui/BulkJob`, `BulkDialog` | reboot / firmware update / snapshot of several routers |
-| `src/ui/FleetScheduler` | daily backups / snapshots, retention, configuration-change detection |
-| `src/ui/SpeedTestView` | speed test run by the router |
-| `src/api/ConfigSnapshot` | reads all settings pages into a snapshot, file format, differences |
-| `src/ui/SnapshotsView` | Snapshots page |
-| `src/ui/ClientsView` | LAN devices from DHCP + ARP + topology scan, Wake on LAN |
-| `src/ui/TableTools` | copy rows, CSV export, column chooser shared by all tables |
-| `src/term/TerminalEmulator` | VT100 / xterm screen model (parser, cells, history, alternate screen) |
-| `src/term/TerminalWidget` | draws the emulator, keyboard / mouse / clipboard |
-| `src/term/PtyProcess` | program in a pseudo terminal: ConPTY (Windows), forkpty (Linux / macOS) |
-| `src/ui/SshView` | Terminal page: connection bar + terminal running `ssh` |
-| `mock/` | fake RutOS API server |
-| `tests/` | QtTest UI tests |
+| `src/api/RutosClient` | асинхронний клієнт RutOS API: bearer-токен, автоматичний повторний вхід, самопідписаний TLS, без проксі |
+| `src/api/Endpoints.h` | шляхи ендпоінтів для сторінок, зроблених вручну (Overview, Mobile, ...) |
+| `src/api/ApiSpec` | парсер OpenAPI: дерево меню (`x-web.menu`), види ендпоінтів, розв'язання `$ref`/`allOf`, поля в порядку специфікації |
+| `src/api/SpecProvider` | вибирає, завантажує, кешує та розбирає специфікацію для моделі + прошивки |
+| `src/ui/SpecForm` | форма, згенерована з полів схеми (типи вводу, enum, depends, помилки, відстеження змін) |
+| `src/ui/ConfigPage` | одна сторінка WebUI: редактор колекції, редактор окремих налаштувань, таблиці стану, панель дій |
+| `src/ui/DeviceWindow` (меню маршрутизатора) | меню специфікації → спливні меню бічної панелі, швидкий пошук, одне вікно на сторінку |
+| `src/ui/SettingsBrowser` | інший вигляд меню — одним деревом (на бічній панелі його вже немає) |
+| `src/ui/PackagesView` | сторінка менеджера пакетів |
+| `src/core/DeviceStore` | адресна книга (`devices.json`); паролі через `SecretBox` |
+| `src/core/SecretBox` | збережені паролі: DPAPI (Windows), Secret Service через libsecret (Linux), запасний base64 |
+| `packaging/linux/` | файл `.desktop` і значок для RPM / tar.gz |
+| `packaging/windows/` | значок exe (`teltobox.ico`) та ресурс з відомостями про версію |
+| `tools/build-static-qt.ps1` | збирає статичну Qt для єдиного exe |
+| `tools/probe/`, `tools/run-probe.ps1` | перевірка справжнього маршрутизатора лише читанням (звіт + знімки сторінок) |
+| `src/core/Format` | форматування значень: байти, швидкості, тривалості, зрозумілі назви стовпців |
+| `src/core/CrashHandler` | стек викликів у разі аварії (stderr + `%TEMP%\teltobox-crash.txt`) |
+| `src/net/NeighborScanner` | опитування підмережі + таблиця ARP, розпізнавання MAC-адрес Teltonika за OUI |
+| `src/net/ReachabilityProbe` | періодична перевірка доступності / затримки збережених маршрутизаторів через TCP |
+| `src/ui/Theme`, `Icons`, `Widgets` | токени дизайну + таблиця стилів, набір SVG-значків і знак бренду, картки / плитки показників, світлодіод стану |
+| `branding/` | знак TeltoBox (вихідні SVG, рендери, аркуш концепцій) |
+| `src/ui/LauncherWindow` | головне вікно: панель підключення, списки Saved / Discovered / Fleet, сеанси маршрутизаторів як сторінки |
+| `src/ui/DeviceWindow` | бічна панель, вкладки / плаваючі вікна, банер стану зв'язку, журнал API, термінал, перезавантаження |
+| `src/ui/FloatingFrame` | рамка плаваючого вікна: заголовок, тінь, переміщення / прилипання / зміна розміру |
+| `src/ui/DashboardView` | сторінка Overview |
+| `src/ui/InterfacesView` | таблиця інтерфейсів зі швидкостями + графік трафіку |
+| `src/ui/JsonTableView` | універсальна жива таблиця для будь-якого ендпоінта (підлаштовується під форму JSON, обчислює швидкості) |
+| `src/ui/MobileView` | плитки сигналу модема + графік |
+| `src/ui/SignalGraph` | живий лінійний графік (сталі межі або автоматичний масштаб) |
+| `src/ui/ApiExplorer` | надіслати будь-який запит і побачити підсвічений JSON / таблицю |
+| `src/ui/MessagesView` | вхідні SMS, панель читання, діалог написання |
+| `src/ui/UsageView` | облік мобільного трафіку: стовпчикова діаграма + таблиця |
+| `src/ui/Tray` | значок у треї та сповіщення робочого столу |
+| `src/ui/LogView` | журнал подій маршрутизатора з групами, пошуком, рівнями, стеженням |
+| `src/ui/ToolsView` | ping / traceroute / nslookup на маршрутизаторі |
+| `src/api/Backup` | завантаження резервної копії, назви файлів, групове виконання для кількох маршрутизаторів |
+| `src/ui/MaintenanceView` | сторінка Backup & Firmware |
+| `src/ui/BatchBackupDialog` | стартовий екран: копії кількох збережених маршрутизаторів |
+| `src/api/Fleet` | опитує всі збережені маршрутизатори (стан, прошивка, оновлення, час роботи, навантаження, RAM, сигнал) |
+| `src/ui/FleetView` | вкладка Fleet стартового екрана, діалог сповіщень |
+| `src/api/FleetAlerts` | правила сповіщень для станів парку (події початку / кінця) |
+| `src/ui/BulkJob`, `BulkDialog` | перезавантаження / оновлення прошивки / знімок для кількох маршрутизаторів |
+| `src/ui/FleetScheduler` | щоденні копії / знімки, термін зберігання, виявлення змін конфігурації |
+| `src/ui/SpeedTestView` | тест швидкості, який виконує маршрутизатор |
+| `src/api/ConfigSnapshot` | зчитує всі сторінки налаштувань у знімок, формат файлу, відмінності |
+| `src/ui/SnapshotsView` | сторінка Snapshots |
+| `src/ui/ClientsView` | пристрої LAN з DHCP + ARP + сканування топології, Wake on LAN |
+| `src/ui/TableTools` | копіювання рядків, експорт CSV, вибір стовпців, спільні для всіх таблиць |
+| `src/term/TerminalEmulator` | модель екрана VT100 / xterm (парсер, клітинки, історія, альтернативний екран) |
+| `src/term/TerminalWidget` | малює емулятор, клавіатура / миша / буфер обміну |
+| `src/term/PtyProcess` | програма у псевдотерміналі: ConPTY (Windows), forkpty (Linux / macOS) |
+| `src/ui/SshView` | сторінка Terminal: панель підключення + термінал, у якому працює `ssh` |
+| `mock/` | сервер-імітатор RutOS API |
+| `tests/` | тести інтерфейсу на QtTest |
 
-## Endpoint status
+## Стан ендпоінтів
 
-The hand-made pages use endpoints checked against the official spec for RutOS 7.20 (API v1.12):
+Сторінки, зроблені вручну, використовують ендпоінти, звірені з офіційною специфікацією RutOS 7.20 (API v1.12):
 `/system/device/status` (`static.model`, `static.fw_version`, `mnfinfo.*`), `/system/device/usage/status`
-(`uptime_seconds`, `load.min1/5/15`, `memory.ram_*` in MB), `/modems/status`, `/interfaces/status`
+(`uptime_seconds`, `load.min1/5/15`, `memory.ram_*` у МБ), `/modems/status`, `/interfaces/status`
 (`ipaddrs`, `rx_bytes`, `tx_bytes`), `/wireless/interfaces/status`, `/dhcp/leases/ipv4/status`,
-`/gps/position/status`, `/system/actions/reboot`. Older firmware may differ; the Router settings pages
-always follow the spec of the router's own firmware.
+`/gps/position/status`, `/system/actions/reboot`. Старіші прошивки можуть відрізнятися; сторінки Router settings
+завжди відповідають специфікації власної прошивки маршрутизатора.

@@ -1,0 +1,24 @@
+# NetToolBox server. The log of the first start has the access token that makes the first administrator:
+#   docker compose up -d && docker compose logs nettoolbox | grep "access token"
+services:
+  nettoolbox:
+    image: nettoolbox:latest
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    #   - "514:514/udp"                 # logs of devices, once turned on under Logs → Receiving
+    #   - "514:514/tcp"
+    #   - "162:162/udp"                 # SNMP traps, turned on in the same place
+    volumes:
+      - nettoolbox-data:/data
+    environment:
+      TZ: ${TZ:-UTC}                    # backups run by this clock, for example Europe/Kyiv
+    #   NTB_TOKEN: change-me            # access token of your own instead of a generated one
+    #   NTB_TRUST_PROXY: "1"            # behind a reverse proxy: take addresses from X-Forwarded-For
+    # Device discovery by broadcast (MikroTik MNDP, Ubiquiti UDP 10001) needs the host network:
+    # network_mode: host
+    # cap_add: [NET_RAW]                # ICMP ping without root
+
+volumes:
+  nettoolbox-data:

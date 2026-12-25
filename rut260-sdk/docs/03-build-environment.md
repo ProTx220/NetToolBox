@@ -1,45 +1,45 @@
-# Среда сборки
+# Середовище збирання
 
-SDK = официальный GPL-архив Teltonika (`RUT2M_R_GPL_00.07.24.8`, 24 МБ) + обёртка `rsdk`.
-GPL содержит исходники OpenWrt/Teltonika и бинарные блобы закрытых частей, но **не**
-содержит готового toolchain — при первой сборке он компилируется из исходников
-(GCC 8.4.0, binutils 2.34, musl). Исходники пакетов докачиваются в `dl/` из интернета.
+SDK = офіційний GPL-архів Teltonika (`RUT2M_R_GPL_00.07.24.8`, 24 МБ) + обгортка `rsdk`.
+GPL містить вихідний код OpenWrt/Teltonika і бінарні блоби закритих частин, але **не**
+містить готового toolchain — під час першого збирання він компілюється з вихідного коду
+(GCC 8.4.0, binutils 2.34, musl). Вихідний код пакетів довантажується в `dl/` з інтернету.
 
-## 1. Варианты хоста
+## 1. Варіанти хоста
 
-| Вариант | Когда | Как |
+| Варіант | Коли | Як |
 |---|---|---|
-| **Ubuntu 22.04** (VM, WSL, железо) | официально поддерживается Teltonika | `BACKEND=host`, `./rsdk setup-host` |
-| **Docker** (образ Teltonika `rutos-jammy:1.7`) | любой Linux / WSL с Docker | `BACKEND=docker`, ничего ставить не нужно, кроме Docker |
-| Ubuntu 24.04+/Fedora | «может получиться» | `BACKEND=host`; при ошибках хост-утилит → Docker |
-| Windows | только через WSL2 | `.\rsdk.ps1 <команда>` |
+| **Ubuntu 22.04** (VM, WSL, залізо) | офіційно підтримується Teltonika | `BACKEND=host`, `./rsdk setup-host` |
+| **Docker** (образ Teltonika `rutos-jammy:1.7`) | будь-який Linux / WSL з Docker | `BACKEND=docker`, нічого не треба встановлювати, крім Docker |
+| Ubuntu 24.04+/Fedora | «може вийти» | `BACKEND=host`; у разі помилок хост-утиліт → Docker |
+| Windows | лише через WSL2 | `.\rsdk.ps1 <команда>` |
 
-Требования: ~20 ГБ диска под полную сборку (~10 ГБ под toolchain + пакеты), 4+ ГБ RAM,
-интернет (github.com, sources.openwrt.org и зеркала).
+Вимоги: ~20 ГБ диска під повне збирання (~10 ГБ під toolchain + пакети), 4+ ГБ RAM,
+інтернет (github.com, sources.openwrt.org і дзеркала).
 
-**Дерево сборки должно лежать на регистрозависимой ФС Linux.** В WSL — в `~` дистрибутива,
-не на `/mnt/c|d`. По умолчанию `WORK_DIR=~/rut260-work`. Исходники SDK (этот каталог) при этом
-могут оставаться на диске Windows — `rsdk sync` копирует пакеты в дерево.
+**Дерево збирання має лежати на ФС Linux, чутливій до регістру.** У WSL — у `~` дистрибутива,
+не на `/mnt/c|d`. Типово `WORK_DIR=~/rut260-work`. Вихідний код SDK (цей каталог) при цьому
+може лишатися на диску Windows — `rsdk sync` копіює пакети в дерево.
 
-## 2. Первый запуск
+## 2. Перший запуск
 
 ```sh
-./rsdk doctor          # проверка хоста
-./rsdk setup-host      # apt/dnf зависимости (sudo) — только для BACKEND=host
-./rsdk fetch           # скачать, проверить MD5 d57768bada25dde7bbcf6d051799a37e, распаковать
-./rsdk prepare         # scripts/feeds update -a && install -a, подключить пакеты SDK
-./rsdk toolchain       # tools + toolchain: 20–60 минут один раз
+./rsdk doctor          # перевірка хоста
+./rsdk setup-host      # залежності apt/dnf (sudo) — лише для BACKEND=host
+./rsdk fetch           # завантажити, перевірити MD5 d57768bada25dde7bbcf6d051799a37e, розпакувати
+./rsdk prepare         # scripts/feeds update -a && install -a, підключити пакети SDK
+./rsdk toolchain       # tools + toolchain: 20–60 хвилин один раз
 ./rsdk build rut260-hello
 ```
 
-Из Windows то же самое: `.\rsdk.ps1 doctor`, `.\rsdk.ps1 build rut260-hello` …
-(дистрибутив WSL: параметр `-Distro` или `$env:RSDK_DISTRO`).
+З Windows те саме: `.\rsdk.ps1 doctor`, `.\rsdk.ps1 build rut260-hello` …
+(дистрибутив WSL: параметр `-Distro` або `$env:RSDK_DISTRO`).
 
-Если `fetch` находит `vendor/RUT2M_R_GPL_00.07.24.8.tar.gz` в каталоге SDK, он не качает заново.
+Якщо `fetch` знаходить `vendor/RUT2M_R_GPL_00.07.24.8.tar.gz` у каталозі SDK, він не завантажує його знову.
 
-## 3. Что ставит `setup-host` (Ubuntu)
+## 3. Що встановлює `setup-host` (Ubuntu)
 
-Список из README GPL 07.24.8:
+Список із README GPL 07.24.8:
 
 ```
 binutils binutils-gold bison build-essential bzip2 ca-certificates curl cmake default-jdk
@@ -52,98 +52,98 @@ sharutils subversion swig u-boot-tools unzip uuid-dev vim-common wget zip zlib1g
 gcc-multilib g++-multilib
 ```
 
-плюс `fakeroot` (нужен `make pm`). Пакеты, которых нет в репозитории дистрибутива
-(например `python3.11` на 24.04+), пропускаются с предупреждением.
+плюс `fakeroot` (потрібен для `make pm`). Пакети, яких немає в репозиторії дистрибутива
+(наприклад `python3.11` на 24.04+), пропускаються з попередженням.
 
-Node.js ≥ 20 и npm ≥ 10.5 нужны **только** для VuCI UI-пакетов. На Ubuntu 22.04 `apt` даёт
-Node 12 — поставьте через [`n`](https://github.com/tj/n) или NodeSource. В Docker-образе
-Teltonika Node 20 уже есть.
+Node.js ≥ 20 і npm ≥ 10.5 потрібні **лише** для UI-пакетів VuCI. На Ubuntu 22.04 `apt` дає
+Node 12 — встановіть через [`n`](https://github.com/tj/n) або NodeSource. У Docker-образі
+Teltonika Node 20 уже є.
 
-## 4. Структура дерева GPL (то, что важно разработчику)
+## 4. Структура дерева GPL (те, що важливо розробнику)
 
 ```
 RUT2M_R_GPL_00.07.24.8/
-├── .config                     готовая конфигурация Teltonika (ramips/mt76x8, RUT2M)
-├── feeds.conf.default          openwrt packages/luci/routing/telephony (зафиксированные коммиты)
-├── ipk_packages.json           что и как упаковывать для Package Manager (make pm)
-├── gpl_version                 строка версии прошивки (RUT2M_R_GPL_00.07.24.8)
-├── ipk-example/                официальный пример пакета
-├── vuci-examples/              официальный пример WebUI-приложения (API + UI)
+├── .config                     готова конфігурація Teltonika (ramips/mt76x8, RUT2M)
+├── feeds.conf.default          openwrt packages/luci/routing/telephony (зафіксовані коміти)
+├── ipk_packages.json           що і як пакувати для Package Manager (make pm)
+├── gpl_version                 рядок версії прошивки (RUT2M_R_GPL_00.07.24.8)
+├── ipk-example/                офіційний приклад пакета
+├── vuci-examples/              офіційний приклад застосунку WebUI (API + UI)
 ├── package/
 │   ├── base-files/             /etc, preinit (84_set_password), banner
-│   ├── teltonika/              демоны и библиотеки Teltonika (часть — бинарные блобы)
+│   ├── teltonika/              демони та бібліотеки Teltonika (частина — бінарні блоби)
 │   │   ├── gsm, mobifd, iomand, ledman, mnfinfo, rut_fota, data_sender …
 │   │   └── libs/ (libtlt_uci, liblog, libapi, libboardjson …)
 │   ├── feeds/vuci/             WebUI: api-core, vuci-ui-core, vuci-app-*-api|ui, api.mk, app.mk
-│   └── rut260-sdk/             ← сюда rsdk sync копирует пакеты SDK
+│   └── rut260-sdk/             ← сюди rsdk sync копіює пакети SDK
 ├── target/linux/ramips/
-│   ├── dts/mt7628an_teltonika_rut2m.dts      устройство: GPIO, LED, flash-разделы
-│   ├── image/mt76x8.mk                       профиль teltonika_rut2m
-│   └── image/devices/rut2xx_family.mk        RUT200/241/260: модели, фичи, default IP
-├── scripts/dockerbuild, scripts/Dockerfile   сборка в Docker
-├── scripts/ucompile                          экспорт env toolchain (аналог ./rsdk env)
-└── bin/  (после сборки)
+│   ├── dts/mt7628an_teltonika_rut2m.dts      пристрій: GPIO, LED, розділи flash
+│   ├── image/mt76x8.mk                       профіль teltonika_rut2m
+│   └── image/devices/rut2xx_family.mk        RUT200/241/260: моделі, можливості, default IP
+├── scripts/dockerbuild, scripts/Dockerfile   збирання в Docker
+├── scripts/ucompile                          експорт env toolchain (аналог ./rsdk env)
+└── bin/  (після збирання)
     ├── packages/mipsel_24kc/{base,packages,vuci,…}/*.ipk
     ├── packages/mipsel_24kc/zipped_packages/*.tar.gz     (make pm)
     └── targets/ramips/mt76x8/tltFws/*_WEBUI.bin           (make)
 ```
 
-## 5. Типовые операции
+## 5. Типові операції
 
-| Задача | Команда |
+| Завдання | Команда |
 |---|---|
-| Пересобрать один пакет | `./rsdk build <pkg>` (= `make package/<pkg>/{clean,compile}`) |
-| Подробный лог | `./rsdk build <pkg> -v` или `./rsdk make package/<pkg>/compile -j1 V=s` |
-| Включить пакет из OpenWrt feeds как `=m` | `./rsdk make menuconfig` → `M`, затем `./rsdk build <pkg>` |
-| Архив для Package Manager | `./rsdk pm <pkg>` → `out/<ver>/<name>.tar.gz` |
-| Кросс-компиляция «руками» | `eval "$(./rsdk env)"; $CC $CFLAGS -o app app.c $LDFLAGS -lubox` |
-| Полная прошивка | `./rsdk world` → `bin/targets/ramips/*/tltFws/` |
-| Сменить версию GPL | `sdk.local.conf`: `GPL_VERSION`, `GPL_BRANCH`, `GPL_MD5` (из wiki *Software Development Kit*) |
+| Перезібрати один пакет | `./rsdk build <pkg>` (= `make package/<pkg>/{clean,compile}`) |
+| Докладний журнал | `./rsdk build <pkg> -v` або `./rsdk make package/<pkg>/compile -j1 V=s` |
+| Увімкнути пакет з OpenWrt feeds як `=m` | `./rsdk make menuconfig` → `M`, потім `./rsdk build <pkg>` |
+| Архів для Package Manager | `./rsdk pm <pkg>` → `out/<ver>/<name>.tar.gz` |
+| Крос-компіляція «руками» | `eval "$(./rsdk env)"; $CC $CFLAGS -o app app.c $LDFLAGS -lubox` |
+| Повна прошивка | `./rsdk world` → `bin/targets/ramips/*/tltFws/` |
+| Змінити версію GPL | `sdk.local.conf`: `GPL_VERSION`, `GPL_BRANCH`, `GPL_MD5` (з wiki *Software Development Kit*) |
 
-## 6. Сборка собственной прошивки (кратко)
+## 6. Збирання власної прошивки (коротко)
 
-README GPL описывает: брендирование WebUI (`package/feeds/vuci/vuci-ui-core/bin/dist/brand`),
-SSH-баннер (`package/base-files/files/etc/banner.logo`), IP по умолчанию
-(`DEVICE_INTERFACE_CONF` в `rut2xx_family.mk`, затем `rm -rf tmp`), пароль по умолчанию
-(`package/base-files/files/lib/preinit/84_set_password`), минимальный образ
+README GPL описує: брендування WebUI (`package/feeds/vuci/vuci-ui-core/bin/dist/brand`),
+SSH-банер (`package/base-files/files/etc/banner.logo`), типову IP-адресу
+(`DEVICE_INTERFACE_CONF` у `rut2xx_family.mk`, потім `rm -rf tmp`), типовий пароль
+(`package/base-files/files/lib/preinit/84_set_password`), мінімальний образ
 (`rm .config; make menuconfig` → *Target Images → Build Minimal Image*).
-Пакет с `[*]` вместо `[M]` попадает прямо в образ — тогда Package Manager не нужен, но
-каждые 100 КБ отнимаются у ≈ 3 МБ overlay.
+Пакет із `[*]` замість `[M]` потрапляє просто в образ — тоді Package Manager не потрібен, але
+кожні 100 КБ віднімаються від ≈ 3 МБ overlay.
 
-Прошивка из GPL заливается через WebUI (System → Firmware). Для заливки через bootloader —
-`make sign`. Учтите: RMS работает с кастомными прошивками, но *Network Map* — нет; формат
-имени версии (`07.24…`) менять нельзя, только суффикс.
+Прошивка з GPL заливається через WebUI (System → Firmware). Для заливання через bootloader —
+`make sign`. Зважте: RMS працює з кастомними прошивками, а *Network Map* — ні; формат
+імені версії (`07.24…`) змінювати не можна, лише суфікс.
 
-## 7. Частые проблемы
+## 7. Часті проблеми
 
-| Симптом | Решение |
+| Симптом | Рішення |
 |---|---|
-| Ошибка на первом `make` | `./scripts/feeds update -a` ещё раз (совет Teltonika), затем повторить |
-| `Build failed - please re-run with -j1` | `./rsdk make package/<pkg>/compile -j1 V=s` — увидеть настоящую ошибку |
-| Странные ошибки хост-утилит (gcc 13+) | `BACKEND=docker` (Ubuntu 22.04 из GPL) |
-| `WORK_DIR … case-insensitive` | дерево на NTFS — перенесите в `~` WSL |
-| Пакет не появляется в menuconfig | нет `# call BuildPackage` / `$(eval $(call BuildPackage,…))` в Makefile или неверный путь; `./rsdk sync` |
-| `make pm`: `package not found` | пакет не собран (`./rsdk build` сначала) или зависимость не указана в `pm.json` |
-| VuCI UI: `npm`/`vite` ошибки | Node.js < 20; проверьте `node -v` |
-| Испорченное дерево | `./rsdk make distclean`, затем `./rsdk prepare` |
-| `defconfig`: `unknown statement "---help---"` | старый Kconfig в пакете из feed (`ntfs-3g`); `./rsdk prepare` сам удаляет такие пакеты из дерева |
-| `make pm`: `Cannot open file …/key-build` | ключ подписи создаётся только полной сборкой; `./rsdk pm` генерирует локальный usign-ключ сам |
-| `recursive dependency detected!`, `choice default symbol 'TARGET_mdm9x07'` | предупреждения kconfig из самого дерева Teltonika, на сборку не влияют |
-| сборка от root (WSL) — `configure: error: you should not run configure as root` | `rsdk` выставляет `FORCE_UNSAFE_CONFIGURE=1`; при ручном `make` сделайте так же |
+| Помилка на першому `make` | `./scripts/feeds update -a` ще раз (порада Teltonika), потім повторити |
+| `Build failed - please re-run with -j1` | `./rsdk make package/<pkg>/compile -j1 V=s` — побачити справжню помилку |
+| Дивні помилки хост-утиліт (gcc 13+) | `BACKEND=docker` (Ubuntu 22.04 з GPL) |
+| `WORK_DIR … case-insensitive` | дерево на NTFS — перенесіть у `~` WSL |
+| Пакет не з'являється в menuconfig | немає `# call BuildPackage` / `$(eval $(call BuildPackage,…))` у Makefile або неправильний шлях; `./rsdk sync` |
+| `make pm`: `package not found` | пакет не зібрано (спершу `./rsdk build`) або залежність не вказано в `pm.json` |
+| VuCI UI: помилки `npm`/`vite` | Node.js < 20; перевірте `node -v` |
+| Зіпсоване дерево | `./rsdk make distclean`, потім `./rsdk prepare` |
+| `defconfig`: `unknown statement "---help---"` | старий Kconfig у пакеті з feed (`ntfs-3g`); `./rsdk prepare` сам видаляє такі пакети з дерева |
+| `make pm`: `Cannot open file …/key-build` | ключ підпису створює лише повне збирання; `./rsdk pm` генерує локальний usign-ключ сам |
+| `recursive dependency detected!`, `choice default symbol 'TARGET_mdm9x07'` | попередження kconfig із самого дерева Teltonika, на збирання не впливають |
+| збирання від root (WSL) — `configure: error: you should not run configure as root` | `rsdk` виставляє `FORCE_UNSAFE_CONFIGURE=1`; за ручного `make` зробіть так само |
 
-## 8. Проверено
+## 8. Перевірено
 
-Сквозной прогон 26.11.2026: WSL fedora-44, `BACKEND=docker` (образ Teltonika `rutos-jammy:1.7`), 20 потоков.
+Наскрізний прогін 26.11.2026: WSL fedora-44, `BACKEND=docker` (образ Teltonika `rutos-jammy:1.7`), 20 потоків.
 
-| Этап | Время |
+| Етап | Час |
 |---|---|
-| `prepare` (feeds update/install, defconfig) | ~1 мин |
-| `toolchain` | ~16 мин |
-| `build rut260-hello rut260-io-watch` (с libubox/libubus) | ~2 мин |
-| `build vuci-app-rut260-hello` (впервые собирает vuci-ui-core/node-модули) | ~17 мин |
-| `pm …` | секунды |
+| `prepare` (feeds update/install, defconfig) | ~1 хв |
+| `toolchain` | ~16 хв |
+| `build rut260-hello rut260-io-watch` (з libubox/libubus) | ~2 хв |
+| `build vuci-app-rut260-hello` (уперше збирає vuci-ui-core/node-модулі) | ~17 хв |
+| `pm …` | секунди |
 
 Результат: `rut260-hello_1.0.0-1_mipsel_24kc.ipk` (7 КБ, ELF MIPS32r2), `rut260-io-watch_1.0.0-1_all.ipk`,
-`vuci-app-rut260-hello-{api,ui}_1.0.0-1_mipsel_24kc.ipk` и архивы Package Manager
-`rut260_hello.tar.gz`, `rut260_io_watch.tar.gz`, `rut260_hello_app.tar.gz` (подписаны локальным ключом).
-Шаблоны `rsdk new c|shell|lua` тоже собираются. На роутере пакеты пока не устанавливались.
+`vuci-app-rut260-hello-{api,ui}_1.0.0-1_mipsel_24kc.ipk` та архіви Package Manager
+`rut260_hello.tar.gz`, `rut260_io_watch.tar.gz`, `rut260_hello_app.tar.gz` (підписані локальним ключем).
+Шаблони `rsdk new c|shell|lua` теж збираються. На маршрутизатор пакети поки не встановлювалися.

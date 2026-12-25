@@ -17,3 +17,16 @@ __pycache__/
 *.log
 Thumbs.db
 .DS_Store
+
+# NetToolBox (Go + web UI)
+/dist/
+/data/
+/internal/webui/dist/*
+!/internal/webui/dist/.gitkeep
+ui/node_modules/
+/branding/concepts/renders/
+
+cmd/nettoolbox/rsrc_windows_*.syso
+
+# Data of the ruflo hooks (Claude Code)
+.claude-flow/

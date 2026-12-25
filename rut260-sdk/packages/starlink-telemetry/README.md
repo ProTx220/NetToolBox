@@ -1,17 +1,17 @@
-# Starlink telemetry для RUT260
+# Телеметрія Starlink для RUT260
 
-Три пакета:
+Три пакети:
 
-| Пакет | Что ставит | Размер ipk |
+| Пакет | Що встановлює | Розмір ipk |
 |---|---|---|
-| `starlink-telemetry` | `/usr/bin/starlinkctl` (C, ~15 КБ) + `/etc/config/starlink` | см. `out/` |
-| `vuci-app-starlink-api` | REST: `GET /api/starlink/status`, `/api/starlink/history`, `GET|PUT /api/starlink_c/config/main` | |
-| `vuci-app-starlink-ui` | страница **Services → Starlink** в WebUI | |
+| `starlink-telemetry` | `/usr/bin/starlinkctl` (C, ~15 КБ) + `/etc/config/starlink` | див. `out/` |
+| `vuci-app-starlink-api` | REST: `GET /api/starlink/status`, `/api/starlink/history`, `GET\|PUT /api/starlink_c/config/main` | |
+| `vuci-app-starlink-ui` | сторінка **Services → Starlink** у WebUI | |
 
-Все зависимости (libcurl с nghttp2, libuci-lua, luci-lib-jsonc) уже есть в прошивке RUT2M —
-пакеты добавляют только свои десятки килобайт.
+Усі залежності (libcurl з nghttp2, libuci-lua, luci-lib-jsonc) уже є в прошивці RUT2M —
+пакети додають лише власні десятки кілобайтів.
 
-## Как это работает
+## Як це працює
 
 ```
 WebUI (Vue) ──/api/starlink/status──▶ api-core (Lua) ──popen──▶ starlinkctl status
@@ -22,27 +22,27 @@ WebUI (Vue) ──/api/starlink/status──▶ api-core (Lua) ──popen──
                                     Request{get_status=1004} → Response{dish_get_status=2004}
 ```
 
-* Тарелка отдаёт gRPC без TLS и без авторизации на `192.168.100.1:9200` (и gRPC-Web на `:9201`).
-  Адрес доступен через роутер Starlink, а в bypass-режиме — напрямую, если на WAN RUT260 есть
-  маршрут до `192.168.100.0/24` (в bypass может понадобиться статический маршрут/алиас на WAN).
-* `starlinkctl` — свой минимальный клиент: кадр gRPC (5 байт + protobuf) отправляется через
-  libcurl с `CURL_HTTP_VERSION_2_PRIOR_KNOWLEDGE`, ответ разбирается собственным декодером
-  protobuf (без libprotobuf) по номерам полей. Неизвестные поля пропускаются, поэтому новые
-  прошивки тарелки, добавляющие поля, не ломают разбор.
-* Номера полей взяты из схемы `SpaceX.API.Device` (её отдаёт сама тарелка через gRPC reflection),
-  сверены по двум независимым копиям: `ewilken/starlink-rs` (2021) и `clarkzjw/starlink-grpc-golang` (2025).
+* Тарілка віддає gRPC без TLS і без авторизації на `192.168.100.1:9200` (і gRPC-Web на `:9201`).
+  Адреса доступна через маршрутизатор Starlink, а в режимі bypass — напряму, якщо на WAN RUT260 є
+  маршрут до `192.168.100.0/24` (у bypass може знадобитися статичний маршрут або аліас на WAN).
+* `starlinkctl` — власний мінімальний клієнт: кадр gRPC (5 байтів + protobuf) надсилається через
+  libcurl з `CURL_HTTP_VERSION_2_PRIOR_KNOWLEDGE`, відповідь розбирає власний декодер
+  protobuf (без libprotobuf) за номерами полів. Невідомі поля пропускаються, тому нові
+  прошивки тарілки, які додають поля, не ламають розбір.
+* Номери полів узято зі схеми `SpaceX.API.Device` (її віддає сама тарілка через gRPC reflection)
+  і звірено за двома незалежними копіями: `ewilken/starlink-rs` (2021) та `clarkzjw/starlink-grpc-golang` (2025).
 
 ## starlinkctl
 
 ```sh
-starlinkctl status                         # JSON: состояние, задержка, скорости, препятствия, GPS, alerts
-starlinkctl history 60                     # последние 60 с (до 900) задержки / потерь / скоростей
+starlinkctl status                         # JSON: стан, затримка, швидкості, перешкоди, GPS, alerts
+starlinkctl history 60                     # останні 60 с (до 900) затримки / втрат / швидкостей
 starlinkctl -H 192.168.100.1 -p 9200 -t 3 status
 starlinkctl -w status                      # gRPC-Web (HTTP/1.1, порт 9201)
-starlinkctl raw-status > s.bin             # сырой protobuf: protoc --decode_raw < s.bin
+starlinkctl raw-status > s.bin             # сирий protobuf: protoc --decode_raw < s.bin
 ```
 
-Пример вывода `status` (сокращён):
+Приклад виводу `status` (скорочено):
 
 ```json
 {"ok":true,"api_version":29,
@@ -57,17 +57,17 @@ starlinkctl raw-status > s.bin             # сырой protobuf: protoc --decod
  "alerts":["thermal_throttle","roaming"]}
 ```
 
-`state` = `CONNECTED` или причина outage (`OBSTRUCTED`, `NO_SCHEDULE`, `NO_SATS`, `BOOTING`,
-`STOWED`, `THERMAL_SHUTDOWN`, `SKY_SEARCH`, …). При ошибке — `{"ok":false,"error":"..."}` и код 1.
+`state` = `CONNECTED` або причина outage (`OBSTRUCTED`, `NO_SCHEDULE`, `NO_SATS`, `BOOTING`,
+`STOWED`, `THERMAL_SHUTDOWN`, `SKY_SEARCH`, …). У разі помилки — `{"ok":false,"error":"..."}` і код 1.
 
-Использование в своих скриптах на роутере:
+Використання у власних скриптах на маршрутизаторі:
 
 ```sh
 lat=$(starlinkctl status | jsonfilter -e '@.pop_ping_latency_ms')
 starlinkctl status | jsonfilter -e '@.alerts[*]' | logger -t starlink
 ```
 
-## Сборка и установка
+## Збирання та встановлення
 
 ```sh
 ./rsdk build starlink-telemetry vuci-app-starlink
@@ -76,22 +76,22 @@ starlinkctl status | jsonfilter -e '@.alerts[*]' | logger -t starlink
 ./rsdk ssh 'starlinkctl status'
 ```
 
-Настройки: WebUI (карточка «Connection to the dish») или
+Налаштування: WebUI (картка «Connection to the dish») або
 `uci set starlink.main.host=192.168.100.1; uci commit starlink`.
 
-## Тесты (на хосте, без тарелки)
+## Тести (на хості, без тарілки)
 
-`test/run_tests.sh` собирает `starlinkctl` для хоста с ASan/UBSan и гоняет его против mock-тарелки
-на Python grpcio (та же схема, плюс заведомо неизвестные поля), по gRPC/HTTP2 и по gRPC-Web:
-статус, статус с outage, история с переходом кольцевого буфера, ошибка gRPC, недоступный хост,
-байт-в-байт `raw-status`.
+`test/run_tests.sh` збирає `starlinkctl` для хоста з ASan/UBSan і проганяє його проти імітатора тарілки
+на Python grpcio (та сама схема плюс навмисно невідомі поля), через gRPC/HTTP2 і через gRPC-Web:
+статус, статус з outage, історія з переходом кільцевого буфера, помилка gRPC, недоступний хост,
+побайтовий `raw-status`.
 
 ```sh
-bash packages/starlink-telemetry/test/run_tests.sh   # нужны cc, libcurl-dev (HTTP/2), python3-venv
+bash packages/starlink-telemetry/test/run_tests.sh   # потрібні cc, libcurl-dev (HTTP/2), python3-venv
 ```
 
-Кросс-собранный бинарь из ipk тоже проверен на тех же сценариях под `qemu-mipsel` с musl и
-libcurl/nghttp2 из `staging_dir` прошивки:
+Крос-зібраний бінарний файл з ipk також перевірено на тих самих сценаріях під `qemu-mipsel` з musl і
+libcurl/nghttp2 зі `staging_dir` прошивки:
 
 ```sh
 R=/tmp/mipsroot; T=~/rut260-work/RUT2M_R_GPL_00.07.24.8
@@ -101,9 +101,9 @@ cp -a $T/staging_dir/target-mipsel_24kc_musl/usr/lib/*.so* $R/usr/lib/
 qemu-mipsel -L $R -E LD_LIBRARY_PATH=/usr/lib:/lib ./starlinkctl -H 127.0.0.1 -p 19200 status
 ```
 
-## Ограничения и что дальше
+## Обмеження та що далі
 
-* Проверено на mock-сервере (x86 с ASan и MIPS под qemu); на живой тарелке ещё не запускалось.
-* Карта препятствий (`dish_get_obstruction_map`), управление (stow/reboot) и сбор метрик в
-  фоне не реализованы. Логичные следующие шаги: procd-сервис, пишущий тревоги в журнал/SMS,
-  и выгрузка метрик через штатный Data to Server / MQTT.
+* Перевірено на імітаторі (x86 з ASan і MIPS під qemu); на справжній тарілці ще не запускалося.
+* Карта перешкод (`dish_get_obstruction_map`), керування (stow/reboot) і фоновий збір метрик
+  не реалізовані. Логічні наступні кроки: procd-сервіс, який пише тривоги в журнал/SMS,
+  і вивантаження метрик через штатний Data to Server / MQTT.

@@ -1,0 +1,29 @@
+{
+  "brand": "NetToolBox",
+  "tagline": "One window for Teltonika, MikroTik and Ubiquiti networks",
+  "brief": "A multi-vendor network monitoring and management tool for network engineers and ISPs: a WinBox-style workbench for one device and a NOC view of the whole fleet. Ships as one desktop binary and as a Docker image with the same web UI.",
+  "adjectives": ["exact", "calm", "hands-on", "vendor-neutral"],
+  "criteria": "Success: carries the TeltoBox port-tile heritage, avoids the category's globes, node graphs, Wi-Fi arcs and shields, reads at 16 px, works in one colour.",
+  "mockups": ["app-icon", "favicon-tab", "terminal", "readme", "website", "sticker"],
+  "nav": ["Fleet", "Devices", "Docs"],
+  "brand_color": "#1FA2B3",
+  "symbol_on_tile": "nettoolbox-app-icon.svg",
+  "greyscale": false,
+  "designer": "NetToolBox",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "Live jack",
+      "symbol": "nettoolbox-symbol-color.svg",
+      "lockup": "nettoolbox-horizontal.svg",
+      "idea": "The network's universal socket, with its link light on.",
+      "rationale": [
+        "The RJ45 jack is the one interface every vendor shares",
+        "The LED window sits where real jacks carry their link light: the tool watches the network",
+        "Grows out of the TeltoBox port tile, so existing users recognise it"
+      ]
+    }
+  ],
+  "recommendation": "Live jack: approved direction. Teal #1FA2B3 carried over from TeltoBox; wordmark set in IBM Plex Sans SemiBold, the UI typeface.",
+  "next_steps": ["Use the mark in the app shell, favicon and exe icon", "Trademark search before public release"]
+}

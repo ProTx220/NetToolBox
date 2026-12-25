@@ -1,0 +1,44 @@
+[
+ {
+  "device": "br-lan",
+  "id": "lan",
+  "ifname": "br-lan",
+  "ipaddrs": [
+   "192.168.1.1/24"
+  ],
+  "is_up": true,
+  "proto": "static",
+  "rx_bytes": 98765432,
+  "tx_bytes": 345678901,
+  "typename": "Bridge",
+  "up": true,
+  "uptime": 86400
+ },
+ {
+  "device": "eth1",
+  "id": "wan",
+  "ifname": "eth1",
+  "ipaddrs": [],
+  "is_up": false,
+  "proto": "dhcp",
+  "rx_bytes": 0,
+  "tx_bytes": 0,
+  "typename": "Ethernet",
+  "up": false
+ },
+ {
+  "device": "qmimux0",
+  "id": "mob1s1a1",
+  "ifname": "qmimux0",
+  "ipaddrs": [
+   "10.71.23.145/30"
+  ],
+  "is_up": true,
+  "modem_id": "1-1",
+  "proto": "wwan",
+  "rx_bytes": 1250884209,
+  "tx_bytes": 310166029,
+  "typename": "Mobile",
+  "up": true
+ }
+]

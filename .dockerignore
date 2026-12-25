@@ -1,0 +1,11 @@
+.git
+dist
+data
+qt
+rut260-sdk
+tauri
+docs
+branding
+ui/node_modules
+internal/webui/dist
+**/*.syso

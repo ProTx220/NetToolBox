@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetToolBox report, {{.Period}}</title>
+{{template "style"}}
+</head>
+<body>
+<main>
+<h1>Network report, {{.Period}}</h1>
+<p class="soft">{{.About}}, {{.Total.Devices}} {{if eq .Total.Devices 1}}device{{else}}devices{{end}}</p>
+
+{{if not .Total.Availability}}<p class="note">Nothing was watched in these days, so there are no figures.</p>
+{{else}}{{if lt .Watched 99.0}}<p class="note">The devices were watched {{printf "%.1f" .Watched}}% of the time. The rest is in no figure: NetToolBox was not running, or could not know.</p>{{end}}
+<div class="figures">
+  <div><span class="soft">Available</span><b>{{percent .Total.Availability}}</b></div>
+  <div><span class="soft">Outages</span><b>{{.Total.Outages}}</b></div>
+  <div><span class="soft">Away in all</span><b>{{span .Total.Down}}</b></div>
+  <div><span class="soft">Restarts</span><b>{{.Total.Restarts}}</b></div>
+</div>
+{{if .Total.Planned}}<p class="soft" style="margin-top:12px">Another {{span .Total.Planned}} in maintenance windows, which count neither way.</p>{{end}}
+
+{{with .Chart}}<h2>Time away by day</h2>
+<p class="soft">All devices together, {{.Top}} at most</p>
+<svg viewBox="0 0 700 122" role="img" aria-label="Time away by day">
+{{range .Bars}}<rect x="{{printf "%.1f" .X}}" y="{{printf "%.1f" .Y}}" width="{{printf "%.1f" .W}}" height="{{printf "%.1f" .H}}"><title>{{.Title}}</title></rect>{{if .Label}}<text x="{{printf "%.1f" .Mid}}" y="117" text-anchor="middle">{{.Label}}</text>{{end}}
+{{end}}<line x1="0" x2="700" y1="100.5" y2="100.5"/></svg>{{end}}
+
+{{if gt (len .BySite) 1}}<h2>Sites</h2>
+<div class="wrap"><table><thead><tr><th>Site</th><th class="n">Devices</th><th class="n">Available</th><th class="n">Away</th><th class="n">Outages</th></tr></thead><tbody>
+{{range .BySite}}<tr><td>{{site .Name}}</td><td class="n">{{.Devices}}</td><td class="n">{{percent .Availability}}</td><td class="n">{{span .Down}}</td><td class="n">{{.Outages}}</td></tr>
+{{end}}</tbody></table></div>{{end}}
+
+<h2>Devices</h2>
+<p class="soft">The least available first. Traffic is what went through the port to the rest of the network.</p>
+<div class="wrap"><table><thead><tr><th>Device</th><th class="n">Available</th><th class="n">Away</th><th class="n">Outages</th><th class="n">Longest</th><th class="n">Restarts</th><th class="n">Received</th><th class="n">Sent</th></tr></thead><tbody>
+{{range .Devices}}<tr><td>{{.Name}}{{if .Gone}} <span class="soft">(removed)</span>{{end}}{{if .Site}}<br><span class="soft">{{.Site}}</span>{{end}}</td><td class="n">{{percent .Availability}}</td><td class="n">{{span .Down}}</td><td class="n">{{.Outages}}</td><td class="n">{{span .Longest}}</td><td class="n">{{.Restarts}}</td><td class="n">{{bytes .Rx}}</td><td class="n">{{bytes .Tx}}</td></tr>
+{{end}}</tbody></table></div>
+{{end}}
+
+{{if .Outages}}<h2>Outages</h2>
+<p class="soft">The longest first{{if .More}}, {{.More}} shorter ones are left out{{end}}</p>
+<div class="wrap"><table><thead><tr><th>Device</th><th>From</th><th>To</th><th class="n">Lasted</th></tr></thead><tbody>
+{{range .Outages}}<tr><td>{{.Name}}{{if .Site}} <span class="soft">{{.Site}}</span>{{end}}{{if .Planned}} <span class="soft">in a maintenance window</span>{{end}}</td><td>{{clock .Start}}</td><td>{{if not .End.IsZero}}{{clock .End}}{{end}}</td><td class="n">{{dur .}}</td></tr>
+{{end}}</tbody></table></div>{{end}}
+
+{{if .Alerts}}<h2>Alerts</h2>
+{{if not .AlertsFrom.IsZero}}<p class="soft">The journal begins only on {{clock .AlertsFrom}}; there may have been more before.</p>{{end}}
+<div class="wrap"><table><thead><tr><th>What</th><th class="n">Alerts</th><th class="n">Devices</th></tr></thead><tbody>
+{{range .Alerts}}<tr><td>{{.Name}}</td><td class="n">{{.Count}}</td><td class="n">{{.Devices}}</td></tr>
+{{end}}</tbody></table></div>{{end}}
+
+{{if .Firmware}}<h2>Firmware changed</h2>
+<div class="wrap"><table><thead><tr><th>Device</th><th>Noticed</th><th>From</th><th>To</th></tr></thead><tbody>
+{{range .Firmware}}<tr><td>{{.Name}}{{if .Site}} <span class="soft">{{.Site}}</span>{{end}}</td><td>{{clock .Time}}</td><td>{{.From}}</td><td>{{.To}}</td></tr>
+{{end}}</tbody></table></div>{{end}}
+
+{{with .Policy}}<h2>Policy</h2>
+<p class="soft">As it was when the report was made. {{template "stand" .}}</p>
+{{template "policy" .}}{{end}}
+
+{{if .Work}}<h2>To do</h2>
+<p class="soft">As it was when the report was made, not in the days it is about</p>
+<div class="wrap"><table><thead><tr><th>Device</th><th>What</th></tr></thead><tbody>
+{{range .Work}}<tr><td>{{.Name}}{{if .Site}}<br><span class="soft">{{.Site}}</span>{{end}}</td><td>{{range $i, $w := .What}}{{if $i}}<br>{{end}}{{$w}}{{end}}</td></tr>
+{{end}}</tbody></table></div>{{end}}
+
+<footer>Made by NetToolBox on {{made .Made}}</footer>
+</main>
+</body>
+</html>
