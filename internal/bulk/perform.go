@@ -194,7 +194,7 @@ func uptime(ctx context.Context, sess driver.Session) int64 {
 func (s *Service) back(ctx context.Context, id string, before int64, limit time.Duration) (time.Duration, error) {
 	defer s.Monitor.Watch(id)()
 	begun := time.Now()
-	away := false
+	away, gone := false, false // at any time; now
 	t := time.NewTicker(s.pace)
 	defer t.Stop()
 	for time.Since(begun) < limit {
@@ -208,9 +208,10 @@ func (s *Service) back(ctx context.Context, id string, before int64, limit time.
 			continue
 		}
 		if sn.State != model.StateOnline || sn.Misses > 0 {
-			away = true
+			away, gone = true, true
 			continue
 		}
+		gone = false
 		took := time.Since(begun)
 		up := int64(-1)
 		if sn.Health != nil && sn.Health.UptimeSec > 0 {
@@ -221,8 +222,11 @@ func (s *Service) back(ctx context.Context, id string, before int64, limit time.
 			return took, nil
 		}
 	}
-	if away {
+	switch {
+	case gone:
 		return 0, fmt.Errorf("it has not come back in %d minutes", int(limit.Minutes()))
+	case away: // the network, most likely
+		return 0, errors.New("it was away for a while and answers again, but has not restarted")
 	}
 	return 0, errors.New("it took the restart, but has not restarted")
 }
