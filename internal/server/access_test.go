@@ -26,6 +26,7 @@ import (
 	"nettoolbox/internal/configs"
 	"nettoolbox/internal/driver"
 	"nettoolbox/internal/exposure"
+	"nettoolbox/internal/inbox"
 	"nettoolbox/internal/inventory"
 	"nettoolbox/internal/model"
 	"nettoolbox/internal/monitor"
@@ -37,7 +38,9 @@ import (
 	"nettoolbox/internal/syslog"
 	"nettoolbox/internal/templates"
 	"nettoolbox/internal/terminal"
+	"nettoolbox/internal/tiles"
 	"nettoolbox/internal/topology"
+	"nettoolbox/internal/trends"
 	"nettoolbox/internal/updates"
 	"nettoolbox/internal/users"
 	"nettoolbox/internal/vulns"
@@ -100,10 +103,14 @@ func newSite(t *testing.T) *site {
 	must(err)
 	topo, err := topology.New(dir, store, mon)
 	must(err)
+	land, err := tiles.New(dir, box, "1")
+	must(err)
+	found, err := inbox.New(dir, inbox.Deps{Store: store, Map: topo, Alerts: warn, Wait: time.Second})
+	must(err)
 	people, err := users.Open(dir, box)
 	must(err)
 	s := New(Options{Mode: ModeServer, DataDir: dir, Token: "the-token", Store: store, Monitor: mon, Snaps: snaps, Configs: cfgs, Speed: speed,
-		Alerts: warn, Backups: backs, Bulk: jobs, Topology: topo, Templates: tmpl, Updates: upd, Vulns: weak, Exposure: exposed, Policy: rules, Syslog: logs, Reports: reps, Audit: audit.Open(dir), Users: people})
+		Alerts: warn, Backups: backs, Bulk: jobs, Topology: topo, Tiles: land, Templates: tmpl, Updates: upd, Vulns: weak, Exposure: exposed, Policy: rules, Syslog: logs, Reports: reps, Trends: trends.New(dir, store, mon), Inbox: found, Audit: audit.Open(dir), Users: people})
 	srv := httptest.NewServer(s.Handler())
 	t.Cleanup(srv.Close)
 	return &site{t, dir, s, srv.URL}
@@ -442,6 +449,14 @@ func TestOnlySomeSites(t *testing.T) {
 	var watch struct{ ID string }
 	json.Unmarshal([]byte(anna.call("POST", "/api/v1/logs/watches", `{"name":"Logins","text":"login failure","quiet":30}`, 200)), &watch)
 	c.call("GET", "/api/v1/logs/watches", "", 403)
+	if got := anna.call("POST", "/api/v1/logs/watches/try", `{"text":"login failure","count":3,"within":10,"quiet":30}`, 200); !strings.Contains(got, `"matches":0`) || !strings.Contains(got, `"entries":[]`) {
+		t.Error(got)
+	}
+	anna.call("POST", "/api/v1/logs/watches/try", `{"quiet":30}`, 400)
+	c.call("POST", "/api/v1/logs/watches/try", `{"text":"x","quiet":30}`, 403)
+	if got := anna.call("GET", "/api/v1/alerts/channels", "", 200); strings.Contains(got, `"desktop"`) {
+		t.Error("a server offers notifications of the system")
+	}
 	anna.call("DELETE", "/api/v1/logs/watches/"+watch.ID, "", 204)
 	anna.call("DELETE", "/api/v1/logs/watches/"+watch.ID, "", 404)
 	hidden("vulnerabilities", c.call("GET", "/api/v1/vulnerabilities", "", 200))
@@ -530,6 +545,26 @@ func TestRefusalArrives(t *testing.T) {
 		conn.Close()
 		if err != nil || !strings.HasPrefix(string(b), "HTTP/1.1 401") {
 			t.Fatalf("%v %q", err, b)
+		}
+	}
+}
+
+// The window, and a tab opened by a click on a notification, begin on the page that is wanted.
+func TestAuthLink(t *testing.T) {
+	s := New(Options{Mode: ModeDesktop, Token: "tok"})
+	for to, want := range map[string]string{
+		"":                       "/",
+		"&to=/devices/ab12_x-1":  "/devices/ab12_x-1",
+		"&to=/found":             "/found",
+		"&to=//evil.example":     "/",
+		"&to=/%5Cevil.example":   "/",
+		"&to=https://evil.test/": "/",
+		"&to=/a/../api":          "/",
+	} {
+		w := httptest.NewRecorder()
+		s.Handler().ServeHTTP(w, httptest.NewRequest("GET", "/auth?token=tok"+to, nil))
+		if got := w.Header().Get("Location"); w.Code != 303 || got != want {
+			t.Errorf("%s: %d %s", to, w.Code, got)
 		}
 	}
 }

@@ -171,7 +171,7 @@ func TestStates(t *testing.T) {
 	}
 
 	caps := strings.Join(driver.Caps(s), ",")
-	if caps != "overview,interfaces,clients,scan,wake,neighbors,access,log,diagnostics,settings,export,backup,firmware,packages,terminal,reboot" {
+	if caps != "overview,interfaces,clients,scan,wake,neighbors,access,log,diagnostics,settings,export,backup,firmware,packages,terminal,reboot,undo" {
 		t.Errorf("caps %s", caps)
 	}
 	if st := s.ShellTarget(); st.Host != "127.0.0.1" || st.Port != 22 || st.User != "admin" || st.Password != "pw" {

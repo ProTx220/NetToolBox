@@ -2,7 +2,8 @@
   // A new bulk job: what to do, on which devices, how carefully and when.
   import { onMount, untrack } from 'svelte'
   import { api, type Device, type DriverInfo, type Job, type JobSpec, type MaintenanceWindow, type SavedCommand } from '../api'
-  import { compare, hasTag, sitesOf, tagsOf } from '../fleet/fleet.svelte'
+  import { compare, groupsOf, groupText, hasTag, inGroup, sitesOf, tagsOf } from '../fleet/fleet.svelte'
+  import { own } from '../fleet/own.svelte'
   import { me } from '../me.svelte'
   import { router } from '../router.svelte'
   import { nextFor, uncovered } from '../updates/updates'
@@ -33,15 +34,17 @@
   const all = untrack(() => devices)
   const picked = untrack(() => (chosen ? all.filter((d) => chosen.includes(d.id)) : null))
   const sites = sitesOf(all)
+  const groups = groupsOf(all)
   const tags = tagsOf(all)
 
-  let where = $state('all') // all, s:<site>, t:<tag>
+  let where = $state('all') // all, s:<site>, g:<number of a group>, t:<tag>
   let driver = $state(untrack(() => given?.driver ?? ''))
   let kind = $state<Job['kind']>(untrack(() => (template ? 'template' : (like?.kind ?? what))))
   let command = $state(untrack(() => like?.command ?? given?.command ?? ''))
   let timeout = $state(untrack(() => like?.timeout || 60))
   let keep = $state(untrack(() => (like?.kind === 'firmware' ? !!like.keepSettings : true)))
   let backup = $state(untrack(() => (like ? !!like.backupFirst : !!template || what === 'firmware')))
+  let undo = $state(untrack(() => (like ? !!like.undo : !!template || what === 'template')))
   let careful = $state(untrack(() => like?.careful ?? true))
   let ask = $state(untrack(() => like?.ask ?? false))
   let atOnce = $state(untrack(() => like?.atOnce ?? 5))
@@ -59,12 +62,19 @@
 
   const area = $derived(
     picked ??
-      all.filter((d) => where === 'all' || (where.startsWith('s:') ? (d.site ?? '') === where.slice(2) : hasTag(d, where.slice(2)))),
+      all.filter((d) => {
+        const what = where.slice(2)
+        if (where === 'all') return true
+        if (where.startsWith('s:')) return (d.site ?? '') === what
+        return where.startsWith('g:') ? inGroup(d, groups[+what]) : hasTag(d, what)
+      }),
   )
   const kinds = $derived(drivers.filter((v) => area.some((d) => d.driver === v.id)))
   // A command is written for one kind of device; with several of them here the form asks which.
   const type = $derived(kinds.some((v) => v.id === driver) ? driver : (kinds[0]?.id ?? ''))
   const targets = $derived(kind === 'command' ? area.filter((d) => d.driver === type) : area)
+  // Some of these devices can take a change back that cuts them off.
+  const canUndo = $derived((kind === 'command' || kind === 'template') && targets.some((d) => drivers.find((v) => v.id === d.driver)?.undo))
   const fitting = $derived(saved.filter((c) => c.driver === type))
   const current = $derived(fitting.find((c) => c.id === savedId))
   const missing = $derived(uncovered(targets, windows))
@@ -78,6 +88,7 @@
     kind = k
     // A firmware update is worth a backup; a command mostly only reads.
     backup = k === 'firmware'
+    undo = k === 'template'
   }
 
   function choose(w: typeof when) {
@@ -138,6 +149,7 @@
         atOnce,
         allowed,
         backupFirst: backup,
+        ...(canUndo && undo ? { undo } : {}),
         ...(kind === 'command' ? { command, timeout } : {}),
         ...(template ? { template: template.id } : {}),
         ...(kind === 'firmware' ? { keepSettings: keep } : {}),
@@ -163,6 +175,9 @@
             <option value="all">All devices ({all.length})</option>
             {#if sites.length}
               <optgroup label="Site">{#each sites as s (s)}<option value="s:{s}">{s}</option>{/each}</optgroup>
+            {/if}
+            {#if groups.length}
+              <optgroup label="Group">{#each groups as g, i (i)}<option value="g:{i}">{groupText(g)}</option>{/each}</optgroup>
             {/if}
             {#if tags.length}
               <optgroup label="Tag">{#each tags as t (t)}<option value="t:{t}">{t}</option>{/each}</optgroup>
@@ -219,7 +234,7 @@
             placeholder={type === 'routeros' ? '/system identity print' : 'uptime'}
           ></textarea>
           <small>
-            Sent over SSH with the saved login. {'{{name}}'}, {'{{site}}'} and {'{{host}}'} are filled in for each device.
+            Sent over SSH with the saved login. {['name', 'site', 'group', 'host', ...own.list.map((f) => f.name)].map((n) => `{{${n}}}`).join(', ')} are filled in for each device.
           </small>
           {#if naming}
             <div class="line">
@@ -258,6 +273,18 @@
         <input type="checkbox" bind:checked={backup} />
         <span>Make a backup first<small>A device whose backup fails is left as it is</small></span>
       </label>
+      {#if canUndo}
+        <label class="check">
+          <input type="checkbox" bind:checked={undo} />
+          <span>
+            Undo what cuts a device off
+            <small>
+              A MikroTik router that cannot be reached afterwards goes back to its former settings and restarts.
+              {#if kind === 'command'}Leave this off for commands that restart the router or change its address.{/if}
+            </small>
+          </span>
+        </label>
+      {/if}
 
       <fieldset>
         <legend>Order</legend>

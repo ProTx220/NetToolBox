@@ -13,8 +13,9 @@ type Facts struct {
 	MAC      string            `json:"mac,omitempty"`
 	Firmware string            `json:"firmware,omitempty"`
 	Kernel   string            `json:"kernel,omitempty"`
-	Address  string            `json:"address,omitempty"` // where it is now, for a device reached through its controller
-	Gateway  string            `json:"gateway,omitempty"` // of its default route: an address, or the name of a port
+	Address  string            `json:"address,omitempty"`  // where it is now, for a device reached through its controller
+	Gateway  string            `json:"gateway,omitempty"`  // of its default route: an address, or the name of a port
+	Location string            `json:"location,omitempty"` // what its GPS tells: "50.45011, 30.52341"
 	CPUCount int               `json:"cpuCount,omitempty"`
 	Locating *bool             `json:"locating,omitempty"` // it blinks so that somebody finds it; nil: it cannot tell
 	Extra    map[string]string `json:"extra,omitempty"`    // vendor details shown as-is (board, batch, build date...)

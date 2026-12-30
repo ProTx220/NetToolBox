@@ -352,6 +352,8 @@ func window(o WindowOptions) error {
 	gtk.load(view, o.URL)
 	gtk.showAll(win)
 	gtk.grabFocus(view)
+	windowRuns.Store(true)
+	defer windowRuns.Store(false)
 	gtk.main()
 	return nil
 }

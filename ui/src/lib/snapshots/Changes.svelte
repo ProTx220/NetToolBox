@@ -13,6 +13,7 @@
     diff,
     now,
     online,
+    canUndo = false,
     onRestore,
   }: {
     deviceId: string
@@ -20,7 +21,8 @@
     diff: SnapDiff
     now: SnapNow | null // set when the newer side is the device
     online: boolean
-    onRestore: (chosen: number[]) => void
+    canUndo?: boolean
+    onRestore: (chosen: number[], noUndo: boolean) => void
   } = $props()
 
   interface Row extends Change {
@@ -40,6 +42,7 @@
   let steps = $state<RestoreStep[] | null>(null)
   let error = $state('')
   let planning = $state(false)
+  let undo = $state(true)
 
   const chosen = $derived(rows.filter((r) => ticked[r.i]).map((r) => r.i))
   const shown = $derived.by(() => {
@@ -181,7 +184,7 @@
     title="Put back on {name}?"
     text="The settings as they are now are saved as a snapshot first. If addresses, VLANs or firewall rules are among the changes, the device may stop answering here."
     action="Put back"
-    onConfirm={() => onRestore(chosen)}
+    onConfirm={() => onRestore(chosen, canUndo && !undo)}
     onClose={() => (steps = null)}
   >
     {#snippet details()}
@@ -190,11 +193,30 @@
           <li><span class="verb">{verb[s.action]}</span><span>{s.title}{#if s.note}<span class="sub">{s.note}</span>{/if}</span></li>
         {/each}
       </ul>
+      {#if canUndo}
+        <label class="undo">
+          <input type="checkbox" bind:checked={undo} />
+          <span>Let the device undo this by itself if it cannot be reached afterwards. It restarts for that.</span>
+        </label>
+      {/if}
     {/snippet}
   </Confirm>
 {/if}
 
 <style>
+  .undo {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .undo input {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 2px 0 0;
+    accent-color: var(--accent);
+  }
   .count {
     font-weight: 500;
   }

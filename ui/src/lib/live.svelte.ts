@@ -13,6 +13,7 @@ type Msg =
   | { type: 'device'; deviceId: string; snapshot: Snapshot }
   | { type: 'removed'; deviceId: string }
   | { type: 'alert'; deviceId: string; alert: Alert }
+  | { type: 'open'; path: string }
 
 const SEEN = 'ntb.alerts.seen'
 const ALERTS = 1000 // kept on the page
@@ -35,6 +36,11 @@ class Live {
 
   // Asked before the channel is opened again: false when this page has to begin anew.
   check: () => Promise<boolean> = async () => true
+
+  // Told of alerts that begin or end while the page is open, also of those that came while the line was down.
+  onNews: (a: Alert) => void = () => {}
+  // A notification of the desktop app was clicked.
+  onOpen: (path: string) => void = () => {}
 
   #opened = false
   #ws: WebSocket | null = null
@@ -71,6 +77,16 @@ class Live {
     this.mutes = r.mutes
   }
 
+  async #catchUp() {
+    const before = new Map(this.alerts.map((a) => [a.id, a]))
+    const top = this.alerts[0]?.id ?? 0
+    await this.loadAlerts()
+    for (const a of this.alerts.toReversed()) {
+      const b = before.get(a.id)
+      if (b ? b.end !== a.end || b.told !== a.told : a.id > top) this.onNews(a)
+    }
+  }
+
   // The badge starts over: everything there is now has been looked at.
   markSeen() {
     const top = this.alerts[0]?.id ?? 0
@@ -100,7 +116,7 @@ class Live {
     ws.onopen = () => {
       this.#delay = 500
       this.link = 'live'
-      if (this.#opened) this.loadAlerts().catch(() => {}) // what came while the line was down
+      if (this.#opened) this.#catchUp().catch(() => {}) // what came while the line was down
       this.#opened = true
       for (const id of this.#watching.keys()) this.#send({ type: 'watch', id })
     }
@@ -138,8 +154,12 @@ class Live {
         const i = this.alerts.findIndex((a) => a.id === m.alert.id)
         if (i >= 0) this.alerts[i] = m.alert
         else this.alerts = [m.alert, ...this.alerts].slice(0, ALERTS)
+        this.onNews(m.alert)
         break
       }
+      case 'open':
+        this.onOpen(m.path)
+        break
       case 'removed': {
         const { [m.deviceId]: _s, ...rest } = this.snapshots
         this.snapshots = rest

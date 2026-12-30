@@ -2,6 +2,7 @@
   // One settings object: load, edit, save only what changed.
   import { api, ApiError, type CfgSection } from '../api'
   import FieldForm from './FieldForm.svelte'
+  import { undo, write } from './undo.svelte'
   import { changes, chosen, initial, sendFiles, type Files, type Values } from './values'
 
   let { deviceId, section, path }: { deviceId: string; section: CfgSection; path: string } = $props()
@@ -39,7 +40,7 @@
     message = ''
     try {
       if (section.fileUpload === 'self') await sendFiles(deviceId, path, files)
-      if (Object.keys(changed).length) await api.settingsWrite(deviceId, 'PUT', path, changed)
+      if (Object.keys(changed).length) await write(deviceId, 'PUT', path, changed)
       await load()
       message = 'Saved'
     } catch (e) {
@@ -67,6 +68,7 @@
     <h2>{section.title}</h2>
     {#if phase === 'ready'}
       <div class="tools">
+        {#if saving && undo.slow}<span class="msg">Checking that the device can still be reached</span>{/if}
         {#if message}<span class="msg" class:bad={Object.keys(errors).length > 0 || (message !== 'Saved')}>{message}</span>{/if}
         <button class="quiet" onclick={() => { values = structuredClone($state.snapshot(base)); files = {} }} disabled={!dirty || saving}>Reset</button>
         <button class="primary" onclick={save} disabled={!dirty || saving}>{saving ? 'Saving' : 'Save'}</button>
@@ -109,5 +111,16 @@
   }
   .bad {
     color: var(--negative);
+  }
+  /* What came of it goes on a line of its own, not into a column one word wide */
+  @media (max-width: 700px) {
+    .sec header,
+    .tools {
+      flex-wrap: wrap;
+    }
+    .tools .msg {
+      order: 1;
+      flex-basis: 100%;
+    }
   }
 </style>

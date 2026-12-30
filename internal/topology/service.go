@@ -376,6 +376,12 @@ func (s *Service) Ends() map[string]map[string]End {
 }
 
 func (s *Service) build() (Graph, []Host) {
+	hosts, hidden, drawn := s.hosts()
+	return Build(hosts, hidden, drawn, time.Now()), hosts
+}
+
+// hosts are the devices as the map needs them, with what was taken off it and what was drawn.
+func (s *Service) hosts() ([]Host, map[string]bool, []Drawn) {
 	list := s.store.List()
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -398,7 +404,7 @@ func (s *Service) build() (Graph, []Host) {
 	for _, h := range s.st.Hidden {
 		hidden[h.Key] = true
 	}
-	return Build(hosts, hidden, s.st.Drawn, now), hosts
+	return hosts, hidden, slices.Clone(s.st.Drawn)
 }
 
 // Failed: devices that are there but did not tell their neighbours, and why.

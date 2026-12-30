@@ -3,18 +3,22 @@
   import { Archive, Bell, ChartColumn, CircleArrowUp, CircleUser, Gauge, LayoutTemplate, ListChecks, LogOut, Network, Power, Router, ScrollText } from '@lucide/svelte'
   import { api, Unauthorized, type Device, type DriverInfo, type Info } from './lib/api'
   import Led from './lib/Led.svelte'
+  import { own } from './lib/fleet/own.svelte'
   import { live } from './lib/live.svelte'
   import Login from './lib/Login.svelte'
   import JobView from './lib/jobs/JobView.svelte'
   import Mark from './lib/Mark.svelte'
   import { me } from './lib/me.svelte'
   import { link, router } from './lib/router.svelte'
+  import { popups } from './lib/alerts/popups.svelte'
   import AlertsPage from './pages/AlertsPage.svelte'
   import BackupsPage from './pages/BackupsPage.svelte'
   import DevicePage from './pages/DevicePage.svelte'
   import DevicesPage from './pages/DevicesPage.svelte'
   import LogsPage from './pages/LogsPage.svelte'
   import MapPage from './pages/MapPage.svelte'
+  import PlacesPage from './pages/PlacesPage.svelte'
+  import FoundPage from './pages/FoundPage.svelte'
   import JobsPage from './pages/JobsPage.svelte'
   import TemplateEdit from './lib/templates/TemplateEdit.svelte'
   import TemplateView from './lib/templates/TemplateView.svelte'
@@ -41,10 +45,12 @@
         view = 'renew'
         return
       }
-      ;[drivers, devices] = await Promise.all([api.drivers(), api.devices()])
+      ;[drivers, devices] = await Promise.all([api.drivers(), api.devices(), own.load()])
       live.seed(devices.map((d) => d.snapshot))
       await live.loadAlerts()
       live.check = check
+      live.onOpen = (path) => router.go(path)
+      if (info.mode === 'server') popups.start()
       live.start()
       view = 'app'
     } catch (e) {
@@ -98,7 +104,8 @@
   load()
 
   // A page the role is not for has no link here; an address typed or kept from before leads to the devices.
-  const route = $derived(['jobs', 'templates'].includes(router.route.page) && !me.can('operator') ? ({ page: 'devices' } as const) : router.route)
+  const route = $derived(['jobs', 'templates'].includes(router.route.page) && !me.can('operator') || (router.route.page === 'found' && !me.can('admin'))
+    ? ({ page: 'devices' } as const) : router.route)
   let nav = $state<HTMLElement>()
   $effect(() => {
     route.page
@@ -137,7 +144,7 @@
       <nav aria-label="Main" bind:this={nav}>
         <a
           class="nav-row"
-          class:active={route.page === 'devices' || route.page === 'device'}
+          class:active={route.page === 'devices' || route.page === 'device' || route.page === 'found'}
           href="/"
           onclick={link}
           aria-current={route.page === 'devices' ? 'page' : undefined}
@@ -265,14 +272,16 @@
     <main class="content">
       {#if route.page === 'devices'}
         <DevicesPage {drivers} bind:devices />
+      {:else if route.page === 'found'}
+        <FoundPage {drivers} bind:devices />
       {:else if route.page === 'device'}
         {#key route.id}
           <DevicePage id={route.id} tab={route.tab} rest={route.rest} {drivers} bind:devices />
         {/key}
       {:else if route.page === 'map'}
-        <MapPage {drivers} bind:devices />
+        {#if route.tab === 'places'}<PlacesPage bind:devices />{:else}<MapPage {drivers} bind:devices />{/if}
       {:else if route.page === 'alerts'}
-        <AlertsPage tab={route.tab} {devices} />
+        <AlertsPage tab={route.tab} {devices} mode={info.mode} />
       {:else if route.page === 'logs'}
         <LogsPage tab={route.tab} id={route.id} {devices} {drivers} />
       {:else if route.page === 'reports'}
@@ -302,7 +311,7 @@
           <TemplatesPage {devices} {drivers} />
         {/if}
       {:else}
-        <SystemPage tab={route.page === 'system' ? route.tab : 'status'} {info} {devices} {refresh} {signOut} />
+        <SystemPage tab={route.page === 'system' ? route.tab : 'status'} {info} bind:devices {refresh} {signOut} />
       {/if}
     </main>
   </div>

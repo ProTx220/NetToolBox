@@ -3,7 +3,7 @@
   import { onMount } from 'svelte'
   import { Plus } from '@lucide/svelte'
   import { api, type Device, type LogWatch } from '../api'
-  import { sitesOf } from '../fleet/fleet.svelte'
+  import { groupText } from '../fleet/fleet.svelte'
   import Led from '../Led.svelte'
   import WatchForm from './WatchForm.svelte'
 
@@ -14,6 +14,10 @@
   let error = $state('')
 
   const LEVEL: Record<string, string> = { warning: 'Warnings and errors', error: 'Errors' }
+
+  const quoted = (s: string) => s.split('\n').map((t) => `“${t}”`).join(' or ')
+  const where = (w: LogWatch) =>
+    [[...(w.sites ?? []), ...(w.groups ?? []).map(groupText)].join(', '), w.tags?.length && `tagged ${w.tags.join(' or ')}`].filter(Boolean).join('; ') || 'All devices'
 
   async function load() {
     try {
@@ -51,8 +55,13 @@
                   <button class="name" onclick={() => (editing = { watch: w })}>{w.name}</button>
                 </div>
               </td>
-              <td class="wrap">{#if w.text}“{w.text}”{/if}{#if w.level}<div class="sub">{LEVEL[w.level]}</div>{/if}</td>
-              <td class="late">{w.sites?.length ? w.sites.join(', ') : 'All devices'}</td>
+              <td class="wrap">
+                {#if w.text}{quoted(w.text)}{/if}
+                {#if w.except}<div class="sub">not with {quoted(w.except)}</div>{/if}
+                {#if w.level}<div class="sub">{LEVEL[w.level]}</div>{/if}
+                {#if w.count}<div class="sub">{w.count} times within {w.within} min</div>{/if}
+              </td>
+              <td class="late">{where(w)}</td>
               <td class="num late">{w.quiet} min</td>
             </tr>
           {/each}
@@ -63,7 +72,7 @@
 {/if}
 
 {#if editing}
-  <WatchForm watch={editing.watch} sites={sitesOf(devices)} onSaved={load} onClose={() => (editing = null)} />
+  <WatchForm watch={editing.watch} {devices} onSaved={load} onClose={() => (editing = null)} />
 {/if}
 
 <style>

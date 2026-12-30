@@ -9,6 +9,7 @@
   import { me } from '../me.svelte'
   import { link as follow } from '../router.svelte'
   import type { Pick } from './Canvas.svelte'
+  import { kindText } from './mood'
 
   let {
     picked = $bindable(),
@@ -44,7 +45,6 @@
     node ? links.filter((l) => l.a === node.id || l.b === node.id).map((l) => (l.a === node.id ? { l, port: l.portA, other: l.b, its: l.portB } : { l, port: l.portB, other: l.a, its: l.portA })).sort((x, y) => compare(x.port ?? '', y.port ?? '') || compare(name(x.other), name(y.other))) : [],
   )
   const name = (id: string) => nodes.get(id)?.name ?? '—'
-  const kindText = { wire: 'Cable', wireless: 'Radio', tunnel: 'Tunnel' }
 
   function port(id: string, p?: string): Iface | undefined {
     if (!p) return undefined

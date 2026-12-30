@@ -376,7 +376,7 @@ func (s *Service) PlanRestore(id, from, now string, chosen []int) ([]Step, error
 }
 
 // Restore saves the device as it is, puts the chosen changes back and reads the device again.
-func (s *Service) Restore(id string, label Label, from, now string, chosen []int) error {
+func (s *Service) Restore(id string, label Label, from, now string, chosen []int, undo bool) error {
 	steps, err := s.PlanRestore(id, from, now, chosen)
 	if err != nil {
 		return err
@@ -390,11 +390,30 @@ func (s *Service) Restore(id string, label Label, from, now string, chosen []int
 		if err := s.keepBefore(id, before); err != nil {
 			return err // no way back, no changes
 		}
-		res := Apply(ctx, dev, steps, func(done, total int) { set(func(j *Job) { j.Done, j.Total = done, total }) })
+		var guard driver.Undo
+		if undo && len(steps) > 0 {
+			paths := make([]string, len(steps))
+			for i, st := range steps {
+				paths[i] = st.path
+			}
+			var err error
+			if guard, err = driver.Arm(ctx, dev, paths); err != nil {
+				return err
+			}
+		}
+		res := Apply(ctx, dev, steps, guard, func(done, total int) { set(func(j *Job) { j.Done, j.Total = done, total }) })
+		if guard != nil {
+			if err := guard.Keep(ctx); err != nil {
+				res.Undone = driver.Describe(err)
+			}
+		}
 		s.mu.Lock()
 		s.entry(id).now = nil // whatever happens next, the old reading is not true any more
 		s.mu.Unlock()
 		set(func(j *Job) { j.Restored = &res })
+		if res.Undone != "" {
+			return nil // it is away now, or about to be
+		}
 		_, err := s.read(ctx, id, label, dev, sess, set)
 		return err
 	})

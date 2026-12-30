@@ -4,6 +4,7 @@
   import { api, ApiError, type CfgField, type CfgSection } from '../api'
   import Confirm from '../Confirm.svelte'
   import FieldForm from './FieldForm.svelte'
+  import { undo, undone, write } from './undo.svelte'
   import {
     asFormFields, cell, changes, chosen, entryId, filled, fillParams, initial, isOn, missingRequired, sendFiles, switchValue,
     type Files, type Values,
@@ -114,7 +115,7 @@
         const direct = !section.fileUpload && section.bodyType === 'multipart' && Object.keys(chosen(files)).length > 0
         const created = (direct
           ? await api.settingsUpload(deviceId, path, asFormFields(now), chosen(files))
-          : await api.settingsWrite(deviceId, 'POST', path, now)) as Values | Values[]
+          : await write(deviceId, 'POST', path, now)) as Values | Values[]
         const c = Array.isArray(created) ? created[0] : created
         if (section.fileUpload === 'item' && Object.keys(chosen(files)).length) {
           if (!c || !entryId(c)) throw new Error('The entry was created, but the device did not name it: open it and add the files there')
@@ -129,8 +130,8 @@
         if (section.fileUpload === 'item') await sendFiles(deviceId, url, files)
         if (!Object.keys(changed).length) {
           // only files
-        } else if (url && section.itemMethods?.includes('PUT')) await api.settingsWrite(deviceId, 'PUT', url, changed)
-        else await api.settingsWrite(deviceId, 'PUT', path, [{ id: selected, ...changed }])
+        } else if (url && section.itemMethods?.includes('PUT')) await write(deviceId, 'PUT', url, changed)
+        else await write(deviceId, 'PUT', path, [{ id: selected, ...changed }])
         await load()
       }
       message = 'Saved'
@@ -142,8 +143,8 @@
   }
 
   async function remove(id: string) {
-    if (section.methods.includes('DELETE')) await api.settingsWrite(deviceId, 'DELETE', path, [id])
-    else await api.settingsWrite(deviceId, 'DELETE', itemUrl(id))
+    if (section.methods.includes('DELETE')) await write(deviceId, 'DELETE', path, [id])
+    else await write(deviceId, 'DELETE', itemUrl(id))
     if (selected === id) selected = null
     await load()
   }
@@ -154,10 +155,11 @@
     const data = { [enableField.key]: switchValue(enableField, on) }
     const url = itemUrl(id)
     try {
-      if (url && section.itemMethods?.includes('PUT')) await api.settingsWrite(deviceId, 'PUT', url, data)
-      else await api.settingsWrite(deviceId, 'PUT', path, [{ id, ...data }])
+      if (url && section.itemMethods?.includes('PUT')) await write(deviceId, 'PUT', url, data)
+      else await write(deviceId, 'PUT', path, [{ id, ...data }])
     } catch (err) {
       message = (err as Error).message
+      if (undone(err)) return // it is away, and comes back as the list shows it
     }
     await load()
   }
@@ -237,6 +239,7 @@
         <div class="editor-head">
           <h3>{selected === '' ? 'New entry' : title(entries.find((e) => entryId(e) === selected) ?? {}) || 'Entry'}</h3>
           <div class="tools">
+            {#if busy && undo.slow}<span class="msg">Checking that the device can still be reached</span>{/if}
             {#if message}<span class="msg" class:bad={message !== 'Saved'}>{message}</span>{/if}
             <button class="quiet" onclick={() => (selected = null)} disabled={busy}>Close</button>
             <button class="primary" onclick={save} disabled={!dirty || busy}>
@@ -315,6 +318,7 @@
     margin-bottom: 12px;
   }
   h3 {
+    flex: none;
     font-size: 14px;
     font-weight: 500;
   }
@@ -336,5 +340,16 @@
     height: 1px;
     overflow: hidden;
     clip: rect(0 0 0 0);
+  }
+  /* What came of it goes on a line of its own, not into a column one word wide */
+  @media (max-width: 700px) {
+    .editor-head,
+    .tools {
+      flex-wrap: wrap;
+    }
+    .tools .msg {
+      order: 1;
+      flex-basis: 100%;
+    }
   }
 </style>

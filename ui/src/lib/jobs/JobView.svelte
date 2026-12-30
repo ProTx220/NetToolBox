@@ -49,6 +49,7 @@
           `${job.atOnce} at once`,
           job.allowed ? `${plural(job.allowed, 'failure')} allowed` : 'no failures allowed',
           job.backupFirst ? 'backup first' : '',
+          job.undo ? 'undone where it cuts a device off' : '',
           job.kind === 'firmware' ? (job.keepSettings ? 'settings kept' : 'settings not kept') : '',
           job.windowed ? 'in maintenance windows' : '',
           job.until ? `no new device after ${dateTime(job.until)}` : '',

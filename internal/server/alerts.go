@@ -58,7 +58,7 @@ func (s *Server) registerAlerts(mux *routes) {
 		writeJSON(w, http.StatusOK, a.Rules())
 	})
 	h("GET "+base+"/channels", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, map[string]any{"types": alerts.ChannelTypes(), "channels": a.Channels()})
+		writeJSON(w, http.StatusOK, map[string]any{"types": a.ChannelTypes(), "channels": a.Channels()})
 	})
 	h("POST "+base+"/channels", func(w http.ResponseWriter, r *http.Request) {
 		var c alerts.Channel

@@ -337,6 +337,24 @@ func (s *Service) end(o *Outage, now time.Time) {
 	s.evDirty, s.news = true, true
 }
 
+// Events gives the absences and firmware changes of a device that touch a span, oldest first.
+func (s *Service) Events(id string, from, to time.Time) ([]Outage, []Change) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	outages, changes := []Outage{}, []Change{}
+	for _, o := range s.ev.Outages {
+		if o.Device == id && o.Start.Before(to) && (o.End.IsZero() || o.End.After(from)) {
+			outages = append(outages, *o)
+		}
+	}
+	for _, c := range s.ev.Changes {
+		if c.Device == id && !c.Time.Before(from) && c.Time.Before(to) {
+			changes = append(changes, c)
+		}
+	}
+	return outages, changes
+}
+
 func (s *Service) forget(id string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

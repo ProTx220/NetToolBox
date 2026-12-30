@@ -24,7 +24,7 @@ import (
 )
 
 // Set at build time: -ldflags "-X main.version=1.2.3".
-var version = "0.1.0-dev"
+var version = "0.2.0-dev"
 
 func main() {
 	printed := console.Attach() // Windows: the exe is a GUI program; reattach to the console it was started from
@@ -77,6 +77,8 @@ Usage:
   nettoolbox licenses                             licenses of NetToolBox and of what it is built with
 
 Environment for serve: NTB_LISTEN, NTB_DATA, NTB_TOKEN (access token for the first
-administrator; generated when empty), NTB_TRUST_PROXY=1 (a reverse proxy in front sets X-Forwarded-For).
+administrator; generated when empty), NTB_TRUST_PROXY=1 (a reverse proxy in front sets X-Forwarded-For),
+NTB_TLS=1 (HTTPS with a certificate made here, for the names in NTB_TLS_NAMES),
+NTB_TLS_CERT and NTB_TLS_KEY (HTTPS with a certificate of your own, PEM files).
 `)
 }

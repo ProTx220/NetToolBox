@@ -43,6 +43,7 @@ func (s *Server) registerTemplates(mux *routes) {
 		}
 		sees := func(id string) bool { return s.sees(v, id, nil) }
 		scope.Sites = slices.DeleteFunc(slices.Clone(scope.Sites), func(x string) bool { return !v.Sees(x) })
+		scope.Groups = slices.DeleteFunc(slices.Clone(scope.Groups), func(g inventory.Group) bool { return !v.Sees(g.Site) })
 		scope.Devices = slices.DeleteFunc(slices.Clone(scope.Devices), func(id string) bool { return !sees(id) })
 		return slices.DeleteFunc(rows, func(r templates.Row) bool { return !sees(r.ID) })
 	}

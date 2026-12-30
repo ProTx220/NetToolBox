@@ -4,6 +4,7 @@
   import { api, typeName, type DriverInfo, type ImportResult, type ImportRow } from '../api'
   import { saveCsv } from '../csv'
   import FilePick from '../FilePick.svelte'
+  import { own } from './own.svelte'
 
   let { drivers, onDone, onClose }: { drivers: DriverInfo[]; onDone: () => void; onClose: () => void } = $props()
 
@@ -84,11 +85,11 @@
   function sample() {
     const d = drivers.find((x) => x.id === driver)
     const extra = d?.fields.filter((f) => f.key !== 'username' && f.key !== 'password') ?? []
-    const own = (key: string) => d?.fields.some((f) => f.key === key)
+    const takes = (key: string) => d?.fields.some((f) => f.key === key)
     saveCsv(
       'devices-sample',
-      ['Name', 'Address', 'Type', 'Site', 'Tags', 'Note', 'Username', 'Password', ...extra.map((f) => f.label)],
-      [['Office router', '192.168.1.1', d && typeName(drivers, d.id), 'Head office', 'core, vpn', '', own('password') ? 'admin' : '', '', ...extra.map((f) => (f.type === 'bool' ? (f.default ? 'yes' : 'no') : String(f.default ?? '')))]],
+      ['Name', 'Address', 'Type', 'Site', 'Group', 'Tags', 'Note', 'Site location', 'Username', 'Password', ...extra.map((f) => f.label), ...own.list.map((f) => f.name)],
+      [['Office router', '192.168.1.1', d && typeName(drivers, d.id), 'Head office', 'Rack 1', 'core, vpn', '', '50.4501, 30.5234', takes('password') ? 'admin' : '', '', ...extra.map((f) => (f.type === 'bool' ? (f.default ? 'yes' : 'no') : String(f.default ?? ''))), ...own.list.map(() => '')]],
     )
   }
 </script>
@@ -97,8 +98,8 @@
   <header>
     <h2 id="import-title">Import devices</h2>
     <p class="muted">
-      A CSV table with column names in the first line. Address is required; Name, Type, Site, Tags, Note, Username and
-      Password are optional. <button type="button" class="text" onclick={sample}>Download a sample</button>
+      A CSV table with column names in the first line. Address is required; Name, Type, Site, Group, Tags, Note, Site
+      location, Location, Username, Password{#each own.list as f (f.id)}, {f.name}{/each} are optional. <button type="button" class="text" onclick={sample}>Download a sample</button>
     </p>
   </header>
 

@@ -52,6 +52,8 @@ type Info struct {
 	Fields []Field `json:"fields"`
 	// Restore says how a backup is put back, when that cannot be done from here.
 	Restore string `json:"restore,omitempty"`
+	// Undo: the devices can take a change back that has cut them off (Undoer).
+	Undo bool `json:"undo,omitempty"`
 	// Controller: a device of this driver knows other devices, which are added from it (ControllerSession).
 	Controller bool `json:"controller,omitempty"`
 	// Generic: for devices that no other driver knows; it comes last in lists.
@@ -210,6 +212,9 @@ func Caps(s Session) []string {
 	}
 	if _, ok := s.(Rebooter); ok {
 		caps = append(caps, "reboot")
+	}
+	if _, ok := s.(Undoer); ok {
+		caps = append(caps, "undo")
 	}
 	return caps
 }

@@ -1,17 +1,17 @@
 import type { CfgField, CfgSection, Device, DriverInfo, Template, TemplateRow, TemplateScope, TemplateSection } from '../api'
-import { hasTag } from '../fleet/fleet.svelte'
+import { groupText, hasTag, inGroup } from '../fleet/fleet.svelte'
 import { cell, type Values } from '../settings/values'
 
 export const covers = (t: TemplateScope & { driver: string }, d: Device) =>
   d.driver === t.driver &&
-  (!!t.all || (!!d.site && !!t.sites?.includes(d.site)) || !!t.devices?.includes(d.id) || !!t.tags?.some((x) => hasTag(d, x)))
+  (!!t.all || (!!d.site && !!t.sites?.includes(d.site)) || !!t.groups?.some((g) => inGroup(d, g)) || !!t.devices?.includes(d.id) || !!t.tags?.some((x) => hasTag(d, x)))
 
 // "All MikroTik devices", "MikroTik: Lviv, Office, tag core, 2 devices"
 type Where = Omit<TemplateScope, 'devices'> & { driver: string }
 export function scopeText(t: Where, picked: number, drivers: DriverInfo[]): string {
   const name = drivers.find((d) => d.id === t.driver)?.name ?? t.driver
   if (t.all) return `All ${name} devices`
-  const parts = [...(t.sites ?? []), ...(t.tags ?? []).map((x) => `tag ${x}`), picked ? `${picked} ${picked === 1 ? 'device' : 'devices'}` : '']
+  const parts = [...(t.sites ?? []), ...(t.groups ?? []).map(groupText), ...(t.tags ?? []).map((x) => `tag ${x}`), picked ? `${picked} ${picked === 1 ? 'device' : 'devices'}` : '']
   return `${name}: ${parts.filter(Boolean).join(', ')}`
 }
 

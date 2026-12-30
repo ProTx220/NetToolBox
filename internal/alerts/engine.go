@@ -102,6 +102,15 @@ func (s *Service) Event(deviceID, kind, text string) {
 	}
 }
 
+// Found records a device that is not in the list: it has no id and no site.
+func (s *Service) Found(name, host, text string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if now := time.Now().UTC(); s.rule(KindFound).On {
+		s.raise(inventory.Device{Name: name, Host: host}, Alert{Kind: KindFound, Level: model.LevelWarn, Text: text, Start: now, End: now}, now)
+	}
+}
+
 // see takes one poll of a device.
 func (s *Service) see(d inventory.Device, sn model.Snapshot, now time.Time) {
 	s.mu.Lock()

@@ -3,8 +3,9 @@
 
 export type Route =
   | { page: 'devices' }
+  | { page: 'found' }
   | { page: 'device'; id: string; tab: string; rest: string[] }
-  | { page: 'map' }
+  | { page: 'map'; tab: string } // links, or places on the land
   | { page: 'alerts'; tab: string }
   | { page: 'backups'; tab: string }
   | { page: 'jobs'; id: string }
@@ -23,7 +24,9 @@ function parse(path: string): Route {
       tab: m[2] ?? 'overview',
       rest: (m[3] ?? '').split('/').filter(Boolean).map(decodeURIComponent),
     }
-  if (/^\/map\/?$/.test(path)) return { page: 'map' }
+  if (/^\/found\/?$/.test(path)) return { page: 'found' }
+  const p = path.match(/^\/map(?:\/(places))?\/?$/)
+  if (p) return { page: 'map', tab: p[1] ?? '' }
   const a = path.match(/^\/alerts(?:\/([a-z]+))?\/?$/)
   if (a) return { page: 'alerts', tab: a[1] ?? 'journal' }
   const b = path.match(/^\/backups(?:\/([a-z]+))?\/?$/)

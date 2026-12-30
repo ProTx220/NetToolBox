@@ -1,6 +1,5 @@
 <script lang="ts" module>
   export type Pick = { node: string } | { link: string } | null
-  export type Mood = 'ok' | 'busy' | 'old' | 'down'
 </script>
 
 <script lang="ts">
@@ -10,6 +9,7 @@
   import type { MapLink, MapNode, MapPoint } from '../api'
   import { stateLed, stateText } from '../format'
   import { H, neighbors, route, widthOf, type Placed } from './layout'
+  import { moodRank, type Mood } from './mood'
 
   let {
     nodes,
@@ -79,7 +79,7 @@
         return { l, mood: mood(l), r: route(byId.get(l.a)!, byId.get(l.b)!, placed, shift) }
       })
     // Links share parts of their way: what matters is drawn last.
-    const rank = (x: (typeof out)[number]) => (isLit(x.l) ? 4 : 0) + { ok: 0, old: 1, busy: 2, down: 3 }[x.mood]
+    const rank = (x: (typeof out)[number]) => (isLit(x.l) ? 4 : 0) + moodRank[x.mood]
     return out.sort((x, y) => rank(x) - rank(y))
   })
 

@@ -376,7 +376,7 @@ func TestServiceRestore(t *testing.T) {
 	if _, err := s.PlanRestore("dev", first, "old", all); !errors.Is(err, ErrStale) {
 		t.Errorf("another reading of the device: %v", err)
 	}
-	j = wait(t, s, s.Restore("dev", me, first, d.To.ID, all))
+	j = wait(t, s, s.Restore("dev", me, first, d.To.ID, all, true))
 	if j.Error != "" || j.Restored == nil || j.Restored.Done != 4 || len(j.Restored.Failures) != 0 {
 		t.Fatalf("restore: %+v %+v", j, j.Restored)
 	}
@@ -417,7 +417,7 @@ func TestRestoreStopsWhenUnreachable(t *testing.T) {
 	wait(t, s, s.Read("dev", Label{}))
 	d, _ := s.Diff("dev", first, Now)
 	f.broken = driver.ErrUnreachable
-	j := wait(t, s, s.Restore("dev", Label{}, first, d.To.ID, []int{0, 1}))
+	j := wait(t, s, s.Restore("dev", Label{}, first, d.To.ID, []int{0, 1}, true))
 	if j.Restored.Done != 0 || len(j.Restored.Failures) != 1 || j.Restored.NotDone != 1 {
 		t.Errorf("%+v", j.Restored)
 	}
@@ -507,6 +507,61 @@ func TestScheduled(t *testing.T) {
 	if _, _, err := s.TakeScheduled(ctx, "dev", me); err == nil {
 		if _, j := s.Progress("dev"); j != nil && j.Running {
 			t.Error("still running")
+		}
+	}
+}
+
+type undoing struct {
+	*fake
+	arm, lost error
+	log       []string
+}
+
+func (u *undoing) Session(string) (driver.Session, error) { return u, nil }
+
+func (u *undoing) CanCutOff(p []string) bool { return len(p) > 0 }
+func (u *undoing) ArmUndo(context.Context) (driver.Undo, error) {
+	u.log = append(u.log, "arm")
+	return u, u.arm
+}
+func (u *undoing) Extend(context.Context) error {
+	u.log = append(u.log, "extend")
+	return nil
+}
+func (u *undoing) Keep(context.Context) error {
+	u.log = append(u.log, "keep")
+	return u.lost
+}
+
+func TestApplyUndo(t *testing.T) {
+	u := &undoing{fake: newFake()}
+	steps := []Step{{Title: "a", method: http.MethodPut, path: lan, body: map[string]any{}}, {Title: "b", method: http.MethodPut, path: lan, body: map[string]any{}}}
+	if r := Apply(t.Context(), u, steps, u, func(int, int) {}); r.Done != 2 || strings.Join(u.log, " ") != "extend extend" {
+		t.Errorf("%+v %v", r, u.log)
+	}
+	for name, c := range map[string]struct {
+		arm, lost error
+		undo      bool
+		log       string
+	}{
+		"kept":             {nil, nil, true, "arm extend keep"},
+		"not asked for":    {nil, nil, false, ""},
+		"cannot be armed":  {driver.ErrUnsupported, nil, true, "arm"},
+		"taken back by it": {nil, &driver.UndoneError{}, true, "arm extend keep"},
+	} {
+		u := &undoing{fake: newFake(), arm: c.arm, lost: c.lost}
+		s, _ := service(t, u.fake)
+		s.source = u
+		first := wait(t, s, s.Take("dev", Label{}, "")).Saved
+		u.data[lan].(map[string]any)["password"] = "x"
+		wait(t, s, s.Read("dev", Label{}))
+		d, _ := s.Diff("dev", first, Now)
+		j := wait(t, s, s.Restore("dev", Label{}, first, d.To.ID, []int{0}, c.undo))
+		if got := strings.Join(u.log, " "); got != c.log {
+			t.Errorf("%s: %s", name, got)
+		}
+		if (c.arm != nil) != (j.Error != "" && len(u.writes) == 0) || (c.lost != nil) != (j.Restored != nil && j.Restored.Undone != "") {
+			t.Errorf("%s: %+v %+v %v", name, j, j.Restored, u.writes)
 		}
 	}
 }

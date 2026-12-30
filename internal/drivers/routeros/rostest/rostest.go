@@ -24,23 +24,27 @@ type Server struct {
 	Uptime         time.Duration // how long it has been up when it starts serving
 	Step           time.Duration // between ping replies, traceroute rounds and scan finds; 0 = 1 s
 
+	Policy string // what scheduler entries may do; "" = Everything
+
 	StallAfter int // the first connection stops answering after so many /console/inspect; 0 = never
 
-	mu       sync.Mutex
-	inspects int
-	started  time.Time
-	downTill time.Time
-	conns    map[net.Conn]struct{}
-	commands []string
-	Identity string
-	Woken    []string // MAC@interface of every Wake-on-LAN packet sent
-	fs       fsState
-	updated  bool // the update is installed
-	st       store
-	pk       []*mpkg
-	net      *Net // it is one of several
-	nth      int
-	extra    map[string]func(args map[string]string) ([]map[string]string, *api.Error)
+	mu        sync.Mutex
+	inspects  int
+	started   time.Time
+	downTill  time.Time
+	conns     map[net.Conn]struct{}
+	commands  []string
+	Identity  string
+	Woken     []string // MAC@interface of every Wake-on-LAN packet sent
+	fs        fsState
+	sched     []*entry
+	nextEntry int
+	updated   bool // the update is installed
+	st        store
+	pk        []*mpkg
+	net       *Net // it is one of several
+	nth       int
+	extra     map[string]func(args map[string]string) ([]map[string]string, *api.Error)
 }
 
 // Asked lists every command the router was given, in order.
@@ -93,12 +97,12 @@ func (s *Server) Serve(ln net.Listener) error {
 			return err
 		}
 		s.mu.Lock()
-		down := time.Now().Before(s.downTill)
+		down := time.Now().Before(s.downTill) || s.refuses()
 		if !down {
 			s.conns[c] = struct{}{}
 		}
 		s.mu.Unlock()
-		if down { // restarting: the port is there but nothing answers
+		if down { // restarting, or closed: the port is there but nothing answers
 			c.Close()
 			continue
 		}
@@ -345,6 +349,9 @@ func (s *Server) reply(cmd string, args map[string]string) ([]map[string]string,
 			return items, nil, trap
 		}
 		if items, done, trap, ok := s.menuCommand(cmd, args); ok {
+			return items, done, trap
+		}
+		if items, done, trap, ok := s.schedulerCommand(cmd, args); ok {
 			return items, done, trap
 		}
 		if items, trap, ok := s.packageCommands(cmd, args); ok {

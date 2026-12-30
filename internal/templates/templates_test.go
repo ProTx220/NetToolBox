@@ -3,6 +3,7 @@ package templates
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"os"
 	"path/filepath"
@@ -29,6 +30,7 @@ type bench struct {
 	open  map[string]driver.Session
 	off   map[string]bool
 	said  map[string]string
+	mocks []*rostest.Server
 }
 
 func (b *bench) Session(id string) (driver.Session, error) {
@@ -78,7 +80,9 @@ func (b *bench) router(name, site string, tags ...string) (inventory.Device, dri
 		b.t.Fatal(err)
 	}
 	b.t.Cleanup(func() { ln.Close() })
-	go (&rostest.Server{User: "admin", Password: "pw"}).Serve(ln)
+	srv := &rostest.Server{User: "admin", Password: "pw"}
+	b.mocks = append(b.mocks, srv)
+	go srv.Serve(ln)
 	d, err := b.store.Create(inventory.Input{Driver: "routeros", Host: ln.Addr().String(), Name: name, Site: site, Tags: tags})
 	if err != nil {
 		b.t.Fatal(err)
@@ -144,7 +148,7 @@ func rules(entries ...map[string]any) Section {
 
 func apply(b *bench, t *Template, d inventory.Device) (string, string, bool, error) {
 	ctx := context.Background()
-	return b.s.Apply(ctx, ctx, t.ID, t.Rev, d, func() error { return nil }, func(string) {})
+	return b.s.Apply(ctx, ctx, t.ID, t.Rev, d, true, func() error { return nil }, func(string) {})
 }
 
 func read(t *testing.T, s driver.Session, path string) any {
@@ -201,6 +205,16 @@ func TestDriftAndBack(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("no %q in\n%s", want, out)
 		}
+	}
+	// New rules and their order are one change for the undo, and nothing of it is left.
+	saves := 0
+	for _, c := range b.mocks[0].Asked() {
+		if c == "/system/backup/save" {
+			saves++
+		}
+	}
+	if left := b.mocks[0].Scheduled(); saves != 1 || len(left) > 0 || len(b.mocks[0].Files()) > 0 {
+		t.Errorf("%d backups, left: %v %v", saves, left, b.mocks[0].Files())
 	}
 	var order []string
 	for _, e := range read(t, sess, "/ip/firewall/filter").([]map[string]any) {
@@ -326,12 +340,12 @@ func TestWhatCannotBeDone(t *testing.T) {
 	}
 	ctx, stop := context.WithCancel(context.Background())
 	stop()
-	if _, _, _, err := b.s.Apply(context.Background(), ctx, tm.ID, tm.Rev, d, func() error { return nil }, func(string) {}); !errors.Is(err, context.Canceled) {
+	if _, _, _, err := b.s.Apply(context.Background(), ctx, tm.ID, tm.Rev, d, true, func() error { return nil }, func(string) {}); !errors.Is(err, context.Canceled) {
 		t.Error(err)
 	}
 	refused := errors.New("no room")
 	ctx = context.Background()
-	if _, _, _, err := b.s.Apply(ctx, ctx, tm.ID, tm.Rev, d, func() error { return refused }, func(string) {}); !errors.Is(err, refused) {
+	if _, _, _, err := b.s.Apply(ctx, ctx, tm.ID, tm.Rev, d, true, func() error { return refused }, func(string) {}); !errors.Is(err, refused) {
 		t.Error(err)
 	}
 
@@ -402,5 +416,49 @@ func TestSaveRefuses(t *testing.T) {
 	b.again()
 	if o := b.s.Overview(); o.Every != 6 || len(o.Templates) != 1 {
 		t.Errorf("%+v", o)
+	}
+}
+
+func TestGroupsAndFields(t *testing.T) {
+	b := newBench(t)
+	in, sess := b.router("In", "Lviv")
+	out, _ := b.router("Out", "Lviv")
+	f, err := b.store.SaveField(inventory.Field{Name: "Sign", Type: "text"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	roof := "Roof"
+	if _, err := b.store.Label(inventory.Labels{IDs: []string{in.ID}, Group: &roof, Fields: map[string]string{f.ID: "lv-7"}}); err != nil {
+		t.Fatal(err)
+	}
+	identity := func(name string) []Section {
+		return []Section{single("/system/identity", []string{"System", "Identity"}, map[string]any{"name": name})}
+	}
+	tm := Template{Name: "Signs", Driver: "routeros", Scope: Scope{Groups: []inventory.Group{{Site: "Lviv", Name: "Roof"}}}, Watch: true, Sections: identity("{{group}} {{sign}}")}
+	saved := b.save(tm)
+	b.settle()
+	if n := len(b.s.Overview().Templates[0].Devices); n != 1 {
+		t.Errorf("%d devices, and %s is not in the group", n, out.Name)
+	}
+	in, _ = b.store.Get(in.ID)
+	if _, log, _, err := apply(b, saved, in); err != nil {
+		t.Fatal(err, log)
+	}
+	if got := fmt.Sprint(read(t, sess, "/system/identity")); !strings.Contains(got, "Roof lv-7") {
+		t.Error(got)
+	}
+	tm.Name, tm.Sections = "Wrong", identity("{{signs}}")
+	if _, err := b.s.Save(tm, ""); err == nil || !strings.Contains(err.Error(), "there is no field {{signs}}") {
+		t.Error(err)
+	}
+	// The field is removed: the device is not set to the bare text.
+	if _, err := b.store.DeleteField(f.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, _, err := apply(b, saved, in); err == nil || !strings.Contains(err.Error(), "there is no field {{sign}}") {
+		t.Error(err)
+	}
+	if got := fmt.Sprint(read(t, sess, "/system/identity")); !strings.Contains(got, "Roof lv-7") {
+		t.Error(got)
 	}
 }

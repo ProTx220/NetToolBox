@@ -46,10 +46,15 @@ var columnNames = map[string]string{
 	"name": "name", "device": "name",
 	"address": "host", "host": "host", "ip": "host", "ip address": "host",
 	"type": "driver", "driver": "driver", "vendor": "driver",
-	"site": "site", "tags": "tags", "tag": "tags", "note": "note", "notes": "note", "comment": "note",
+	"site": "site", "group": "group", "tags": "tags", "tag": "tags", "note": "note", "notes": "note", "comment": "note",
+	"location": "place", "coordinates": "place", "gps": "place", "site location": "sitePlace",
+	"latitude": "lat", "lat": "lat", "longitude": "lon", "lon": "lon", "lng": "lon",
 	"controller": "controller",
 	"username":   "username", "user": "username", "login": "username", "password": "password",
 }
+
+// ownCell begins the key of a cell for one of the administrator's fields; the id follows.
+const ownCell = "field:"
 
 func (s *Store) Import(text string, opt ImportOptions) (ImportResult, error) {
 	res := ImportResult{Rows: []ImportRow{}, Ignored: []string{}}
@@ -77,6 +82,7 @@ func (s *Store) Import(text string, opt ImportOptions) (ImportResult, error) {
 			}
 		}
 	}
+	own := s.Fields()
 	cols := make([][]string, len(head)) // what a column fills; several keys when drivers share a label
 	hasHost := false
 	for i, h := range head {
@@ -86,6 +92,8 @@ func (s *Store) Import(text string, opt ImportOptions) (ImportResult, error) {
 			hasHost = hasHost || k == "host"
 		} else if keys := settings[n]; keys != nil {
 			cols[i] = keys
+		} else if at := slices.IndexFunc(own, func(f Field) bool { return strings.EqualFold(f.Name, n) }); at >= 0 {
+			cols[i] = []string{ownCell + own[at].ID}
 		} else if n != "" {
 			res.Ignored = append(res.Ignored, strings.TrimSpace(h))
 		}
@@ -104,7 +112,9 @@ func (s *Store) Import(text string, opt ImportOptions) (ImportResult, error) {
 	}
 	seen := map[string]int{}
 	var changes []Change
+	var spots []*Place // for each change: where its site is
 	var rowOf []int
+	told := map[string]int{} // site -> the first change that says where it is
 	for {
 		rec, err := r.Read()
 		if errors.Is(err, io.EOF) {
@@ -138,6 +148,13 @@ func (s *Store) Import(text string, opt ImportOptions) (ImportResult, error) {
 		old, exists := known[key]
 		in, err := importInput(cells, old, exists, opt.Driver)
 		row.Driver = in.Driver
+		spot, spotErr := ParsePlace(cells["sitePlace"])
+		if spotErr == nil && spot != nil && in.Site == "" {
+			spotErr = errors.New("a site location, and no site")
+		}
+		if err == nil && spotErr != nil {
+			err = fmt.Errorf("Site location: %w", spotErr)
+		}
 		switch first, twice := seen[key]; {
 		case row.Host == "":
 			row.Action, row.Error = "error", "No address"
@@ -157,14 +174,22 @@ func (s *Store) Import(text string, opt ImportOptions) (ImportResult, error) {
 		if row.Host != "" && seen[key] == 0 {
 			seen[key] = line
 		}
+		if spot != nil && (row.Action == "add" || row.Action == "update") {
+			if at, twice := told[in.Site]; !twice {
+				told[in.Site] = len(changes)
+			} else if *spots[at] != *spot {
+				row.Action, row.Error = "error", fmt.Sprintf("%s is at another place in line %d", in.Site, res.Rows[rowOf[at]].Line)
+			}
+		}
 		if row.Action == "add" || row.Action == "update" {
 			changes = append(changes, Change{ID: row.ID, Input: in})
+			spots = append(spots, spot)
 			rowOf = append(rowOf, len(res.Rows))
 		}
 		res.Rows = append(res.Rows, row)
 	}
 
-	out, errs, err := s.Batch(changes, opt.DryRun)
+	out, errs, err := s.batch(changes, spots, opt.DryRun)
 	if err != nil {
 		return res, err
 	}
@@ -188,7 +213,7 @@ func (s *Store) Import(text string, opt ImportOptions) (ImportResult, error) {
 func importInput(cells map[string]string, old Device, exists bool, defDriver string) (Input, error) {
 	in := Input{Config: map[string]any{}, Secrets: map[string]string{}}
 	if exists {
-		in = Input{Name: old.Name, Driver: old.Driver, Site: old.Site, Tags: old.Tags, Note: old.Note,
+		in = Input{Name: old.Name, Driver: old.Driver, Site: old.Site, Group: old.Group, Tags: old.Tags, Note: old.Note,
 			Config: map[string]any{}, Secrets: map[string]string{}}
 		for k, v := range old.Config {
 			in.Config[k] = v
@@ -200,6 +225,29 @@ func importInput(cells map[string]string, old Device, exists bool, defDriver str
 	}
 	if v, ok := cells["site"]; ok {
 		in.Site = v
+	}
+	if v, ok := cells["group"]; ok {
+		in.Group = v
+	}
+	for k, v := range cells {
+		if id, ok := strings.CutPrefix(k, ownCell); ok {
+			if in.Fields == nil {
+				in.Fields = map[string]string{}
+			}
+			in.Fields[id] = v
+		}
+	}
+	if v, ok := cells["place"]; ok {
+		in.Place = &v
+	}
+	if lat, ok := cells["lat"]; ok {
+		if lon, ok := cells["lon"]; ok {
+			v := lat + ";" + lon
+			if lat+lon == "" {
+				v = ""
+			}
+			in.Place = &v
+		}
 	}
 	if v, ok := cells["note"]; ok {
 		in.Note = v

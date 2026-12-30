@@ -2,7 +2,7 @@
   import { Pencil, Plus, Trash2 } from '@lucide/svelte'
   import { api, type Channel, type ChannelType, type Device } from '../api'
   import Confirm from '../Confirm.svelte'
-  import { sitesOf, tagsOf } from '../fleet/fleet.svelte'
+  import { groupText } from '../fleet/fleet.svelte'
   import { ago } from '../format'
   import Led from '../Led.svelte'
   import { live } from '../live.svelte'
@@ -31,7 +31,7 @@
   function limits(c: Channel): string {
     const parts = [
       c.faults && 'that do not answer',
-      c.sites?.length && `in ${c.sites.join(' or ')}`,
+      (c.sites?.length || c.groups?.length) && `in ${[...(c.sites ?? []), ...(c.groups ?? []).map(groupText)].join(' or ')}`,
       c.tags?.length && `tagged ${c.tags.join(' or ')}`,
     ].filter(Boolean)
     return parts.length ? `Only devices ${parts.join(', ')}` : ''
@@ -61,7 +61,10 @@
 {#if !channels.length}
   <div class="card empty">
     <h2>Nobody is told yet</h2>
-    <p>Send alerts to Telegram, by e-mail, to an ntfy topic or to your own system through a webhook.</p>
+    <p>
+      {types.some((t) => t.id === 'desktop') ? 'Show alerts on this computer, or send them' : 'Send alerts'} to Telegram, by e-mail, to an ntfy
+      topic or to your own system through a webhook.
+    </p>
     <button class="primary" onclick={() => (form = { channel: null })}><Plus size={16} strokeWidth={1.5} />Add channel</button>
   </div>
 {:else}
@@ -93,7 +96,7 @@
 {/if}
 
 {#if form}
-  <ChannelForm {types} channel={form.channel} sites={sitesOf(devices)} tags={tagsOf(devices)} onSaved={reload} onClose={() => (form = null)} />
+  <ChannelForm {types} channel={form.channel} {devices} onSaved={reload} onClose={() => (form = null)} />
 {/if}
 {#if removing}
   <Confirm

@@ -466,3 +466,25 @@ func TestWrittenSoon(t *testing.T) {
 		}
 	}
 }
+
+// What the history of one device shows: what touches the span, and nothing of the others.
+func TestEvents(t *testing.T) {
+	r := newRig(t, "2026-12-10 00:00:00")
+	at := func(hour int) time.Time { return time.Date(2026, 12, 9, hour, 0, 0, 0, time.UTC) }
+	out := func(id string, from, to int) *Outage {
+		o := &Outage{Device: id, Start: at(from)}
+		if to > 0 {
+			o.End = at(to)
+		}
+		return o
+	}
+	r.ev.Outages = []*Outage{out("a", 1, 2), out("a", 4, 6), out("b", 5, 7), out("a", 7, 8), out("a", 9, 10), out("a", 11, 0)}
+	r.ev.Changes = []Change{{Device: "a", Time: at(4)}, {Device: "a", Time: at(5)}, {Device: "b", Time: at(6)}, {Device: "a", Time: at(9)}}
+	o, c := r.Events("a", at(5), at(9))
+	if len(o) != 2 || !o[0].Start.Equal(at(4)) || !o[1].Start.Equal(at(7)) || len(c) != 1 || !c[0].Time.Equal(at(5)) {
+		t.Errorf("%+v %+v", o, c)
+	}
+	if o, _ = r.Events("a", at(12), at(13)); len(o) != 1 || !o[0].End.IsZero() {
+		t.Errorf("it lasts: %+v", o)
+	}
+}

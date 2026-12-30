@@ -73,7 +73,7 @@ func (s *Service) perform(ctx, stop context.Context, j *Job, d inventory.Device,
 		}
 		return s.firmware(ctx, stop, j, d, sess, fw, backup, say)
 	case Template:
-		text, out, skip, err := s.Templates.Apply(ctx, stop, j.Template, j.Rev, d, backup, say)
+		text, out, skip, err := s.Templates.Apply(ctx, stop, j.Template, j.Rev, d, j.Undo, backup, say)
 		switch {
 		case err != nil && stop.Err() != nil && errors.Is(err, context.Canceled):
 			return s.broken(stop, err)
@@ -102,18 +102,33 @@ func (s *Service) command(ctx context.Context, j *Job, d inventory.Device, sess 
 	if !ok {
 		return skipped("Takes no commands")
 	}
-	text, err := expand(j.Command, d)
+	text, err := expand(s.Store.Filler(), j.Command, d)
 	if err != nil {
 		return failed(err)
 	}
 	if err := backup(); err != nil {
 		return failed(err)
 	}
+	var undo driver.Undo
+	if j.Undo {
+		say("Preparing the undo")
+		uctx, cancel := context.WithTimeout(ctx, time.Minute)
+		undo, err = driver.Arm(uctx, sess, nil)
+		cancel()
+		if err != nil {
+			return failed(err)
+		}
+	}
 	t := sh.ShellTarget()
 	say("Running")
+	release := func() {}
+	if undo != nil {
+		release = driver.Hold(ctx, undo)
+	}
 	cctx, cancel := context.WithTimeout(ctx, time.Duration(j.Timeout)*time.Second)
 	defer cancel()
 	out, code, err := terminal.Exec(cctx, s.Keys, terminal.Options{Host: t.Host, Port: t.Port, User: t.User, Password: t.Password}, text)
+	release()
 	r := result{output: out}
 	var changed *terminal.KeyChangedError
 	switch {
@@ -135,14 +150,20 @@ func (s *Service) command(ctx context.Context, j *Job, d inventory.Device, sess 
 	if r.state = Done; r.text != "" {
 		r.state = Failed
 	}
+	if undo != nil {
+		say("Checking")
+		if err := undo.Keep(ctx); err != nil {
+			r.state, r.text = Failed, driver.Describe(err)
+		}
+	}
 	return r
 }
 
 // unsafe characters would end the string the field stands in, or start a command of their own.
 const unsafe = "\"'`$;\\|&<>[]{}()\n\r"
 
-func expand(text string, d inventory.Device) (string, error) {
-	return d.Fill(text, func(field, value string) error {
+func expand(f inventory.Filler, text string, d inventory.Device) (string, error) {
+	return f.Fill(d, text, func(field, value string) error {
 		if strings.ContainsAny(value, unsafe) {
 			return fmt.Errorf("the %s of the device has characters that are not safe in a command", field)
 		}

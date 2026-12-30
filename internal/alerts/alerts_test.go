@@ -364,6 +364,38 @@ func TestQuietWindow(t *testing.T) {
 	}
 }
 
+// A device that is not in the list has no site: it is for the channels of everything.
+func TestFound(t *testing.T) {
+	r := newRig(t)
+	all, lviv := r.hook(Channel{}), r.hook(Channel{Sites: []string{"Lviv"}})
+	r.Found("gate", "10.0.0.9", "Found on the network: MikroTik hAP at 10.0.0.9")
+	if got := r.told(all); !strings.Contains(got, "gate") || !strings.Contains(got, "found on the network: MikroTik hAP at 10.0.0.9") {
+		t.Errorf("%q", got)
+	}
+	if got := r.told(lviv); got != "" {
+		t.Errorf("told to a channel of one site: %q", got)
+	}
+	if l := r.List(10); len(l) != 1 || l[0].Kind != KindFound || l[0].DeviceID != "" || l[0].open() {
+		t.Errorf("%+v", l)
+	}
+	r.Found("a", "10.0.0.10", "Found on the network: one")
+	r.Found("b", "10.0.0.11", "Found on the network: two")
+	if got := r.told(all); !strings.Contains(got, "Found on the network (3): a, b, gate") {
+		t.Errorf("%q", got)
+	}
+	rules := r.Rules()
+	for i := range rules {
+		rules[i].On = rules[i].Kind != KindFound
+	}
+	if err := r.SetRules(rules); err != nil {
+		t.Fatal(err)
+	}
+	r.Found("c", "10.0.0.12", "Found on the network: three")
+	if n := len(r.List(10)); n != 3 {
+		t.Errorf("%d alerts with the rule off", n)
+	}
+}
+
 func TestMuteLimits(t *testing.T) {
 	r := newRig(t)
 	now := time.Now()
@@ -690,4 +722,128 @@ func TestCompose(t *testing.T) {
 	if s := clip("Привіт", 8); s != "Пр…" {
 		t.Errorf("clip %q", s)
 	}
+}
+
+func TestDesktop(t *testing.T) {
+	r := newRig(t)
+	has := func() bool {
+		return slices.ContainsFunc(r.ChannelTypes(), func(c ChannelType) bool { return c.ID == TypeDesktop })
+	}
+	if has() {
+		t.Error("a server offers notifications of the system")
+	}
+	if err := r.Test(context.Background(), Channel{Type: TypeDesktop}); err == nil {
+		t.Error("a server sent one")
+	}
+	var got []string
+	fail := false
+	show := func(title, text, path string) error {
+		if fail {
+			return fmt.Errorf("no")
+		}
+		got = append(got, title+"|"+text+"|"+path)
+		return nil
+	}
+	if err := r.OnDesktop(show); err != nil {
+		t.Fatal(err)
+	}
+	list := r.Channels()
+	if !has() || len(list) != 1 || list[0].Type != TypeDesktop || !list[0].On || !list[0].Recovery || list[0].Name != "This computer" {
+		t.Fatalf("%+v", list)
+	}
+	ch := list[0].ID
+	if err := r.Test(context.Background(), Channel{Type: TypeDesktop}); err != nil || strings.Join(got, "") != "NetToolBox|Test message. Alerts will arrive here.|/alerts" {
+		t.Error(err, got)
+	}
+
+	// A message as it is sent.
+	send := func() string {
+		t.Helper()
+		got = nil
+		r.mu.Lock()
+		c := r.channels[0]
+		m := compose(r.lines(r.outbox), r.now)
+		r.outbox = nil
+		r.mu.Unlock()
+		if err := r.send(context.Background(), c, m); err != nil {
+			t.Fatal(err)
+		}
+		return strings.Join(got, "")
+	}
+	a, b := r.device("A", "Lviv"), r.device("B", "")
+	r.now = t0
+	clock := t0.Local().Format("15:04")
+	r.poll(a, 200, 0, "offline@0")
+	if s := send(); s != "A (Lviv)|Not answering since "+clock+"|/devices/"+a.ID {
+		t.Error(s)
+	}
+	r.poll(b, 200, 0, "offline@0")
+	r.poll(r.device("C", ""), 200, 0, "offline@0")
+	if s := send(); s != "Not answering: 2 devices|Not answering (2): B, C|/alerts" {
+		t.Error(s)
+	}
+	for kind, page := range map[string]string{KindLog: "/logs/messages/" + a.ID, KindChange: "/devices/" + a.ID} {
+		r.Event(a.ID, kind, "Text")
+		if s := send(); !strings.HasSuffix(s, "|"+page) {
+			t.Error(kind, s)
+		}
+	}
+	r.Found("X", "10.0.0.7", "New device")
+	if s := send(); !strings.HasSuffix(s, "|/found") {
+		t.Error(s)
+	}
+	if page(Alert{Kind: KindExposed, DeviceID: "d"}) != "/updates/services/d" || page(Alert{Kind: KindVulnerable, DeviceID: "d"}) != "/updates/vulnerabilities/d" || page(Alert{Kind: "x"}) != "/alerts" {
+		t.Error("pages")
+	}
+	fail = true
+	if err := r.Test(context.Background(), Channel{Type: TypeDesktop}); err == nil || err.Error() != "no" {
+		t.Error(err)
+	}
+
+	// Removed: it does not come back by itself.
+	if err := r.DeleteChannel(ch); err != nil {
+		t.Fatal(err)
+	}
+	r.open()
+	if err := r.OnDesktop(show); err != nil || len(r.Channels()) != 0 {
+		t.Error(err, r.Channels())
+	}
+	// The data of the app, opened by a server: the channel keeps its name and says what is wrong.
+	if _, err := r.SaveChannel(Channel{Type: TypeDesktop, On: true}); err != nil {
+		t.Fatal(err)
+	}
+	r.open()
+	if !has() {
+		t.Error("a channel without a type")
+	}
+}
+
+func TestGroups(t *testing.T) {
+	r := newRig(t)
+	in := func(site, group string) inventory.Device {
+		d := r.device(site+group, site)
+		list, err := r.store.Label(inventory.Labels{IDs: []string{d.ID}, Group: &group})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return list[0]
+	}
+	lviv, office, other, none := in("Lviv", "Roof"), in("Office", "Roof"), in("Office", "Cellar"), in("Lviv", "")
+	id := r.hook(Channel{Name: "Roofs", Sites: []string{"Kyiv"}, Groups: []inventory.Group{{Site: "Office", Name: "Roof"}}})
+	r.open() // the groups are kept
+	for _, c := range r.channels {
+		if c.ID != id {
+			continue
+		}
+		for _, tc := range []struct {
+			d    inventory.Device
+			want bool
+		}{{lviv, false}, {office, true}, {other, false}, {none, false}, {inventory.Device{Site: "Kyiv"}, true}} {
+			if c.wants(&Alert{Level: model.LevelFault}, tc.d) != tc.want {
+				t.Errorf("%s/%s", tc.d.Site, tc.d.Group)
+			}
+		}
+		return
+	}
+	t.Error("no channel")
 }

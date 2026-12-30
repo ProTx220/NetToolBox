@@ -1,5 +1,9 @@
 // Events are over as they happen: they have no length.
-export const isEvent = (kind: string) => kind === 'restart' || kind === 'change' || kind === 'job' || kind === 'log'
+export const isEvent = (kind: string) => kind === 'restart' || kind === 'change' || kind === 'job' || kind === 'log' || kind === 'found'
+
+// Where more is said about it than on the page of the device.
+const PAGE: Record<string, string> = { vulnerable: '/updates/vulnerabilities/', exposed: '/updates/services/', log: '/logs/messages/' }
+export const pageOf = (a: { kind: string; deviceId: string }) => (a.kind === 'found' ? '/found' : (PAGE[a.kind] ?? '/devices/') + a.deviceId)
 
 // What the kinds of trouble are called, and what their limits are measured in.
 export const kinds: Record<string, { name: string; help?: string; limit?: { label: string; unit: string; step: number } }> = {
@@ -12,6 +16,7 @@ export const kinds: Record<string, { name: string; help?: string; limit?: { labe
   drift: { name: 'Differs from its template', help: 'Seen when devices are compared with watched templates' },
   job: { name: 'Bulk job failed', help: 'On this device; the job says why' },
   log: { name: 'Text in a log', help: 'The texts are chosen under Logs' },
+  found: { name: 'New device on the network', help: 'Not in the list yet; it has no site, so channels for some sites do not tell it' },
   port: { name: 'Port to another device down', help: 'As the device says in an SNMP trap; the map knows what is behind the port' },
   vulnerable: {
     name: 'Vulnerable firmware',

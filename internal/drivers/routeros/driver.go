@@ -30,6 +30,7 @@ func (Driver) Info() driver.Info {
 		Name:    "RouterOS",
 		Port:    8728,
 		Reach:   "the RouterOS API (port 8728, or 8729 with TLS), and that the api service is on in IP → Services",
+		Undo:    true,
 		Restore: "This router takes a backup back only from its own tools: upload the file in WinBox, then Files → Restore.",
 		Fields: []driver.Field{
 			{Key: "username", Label: "Username", Type: "text", Default: "admin", Required: true},

@@ -5,14 +5,17 @@
   import { api, type Device, type DeviceInput, type DevicePreset, type DriverInfo, type TestResult } from './api'
   import Led from './Led.svelte'
   import { stateLed } from './format'
+  import FieldInput from './fleet/FieldInput.svelte'
+  import { groupsOf, sitesOf, tagsOf } from './fleet/fleet.svelte'
+  import { own } from './fleet/own.svelte'
   import TagInput from './fleet/TagInput.svelte'
+  import { placeText } from './geo/geo'
 
   let {
     drivers,
     device = null,
     preset = null,
-    sites = [],
-    tags: knownTags = [],
+    devices = [],
     through = '',
     onSaved,
     onClose,
@@ -20,8 +23,7 @@
     drivers: DriverInfo[]
     device?: Device | null
     preset?: DevicePreset | null // a new device found on the network
-    sites?: string[] // in use already, offered as suggestions
-    tags?: string[]
+    devices?: Device[] // their sites, groups and tags are offered
     through?: string // the controller the device is reached through: no address and login of its own
     onSaved: (d: Device) => void
     onClose: () => void
@@ -38,9 +40,15 @@
   // svelte-ignore state_referenced_locally
   let site = $state(device?.site ?? '')
   // svelte-ignore state_referenced_locally
+  let group = $state(device?.group ?? '')
+  // svelte-ignore state_referenced_locally
   let tags = $state<string[]>([...(device?.tags ?? [])])
   // svelte-ignore state_referenced_locally
   let note = $state(device?.note ?? '')
+  // svelte-ignore state_referenced_locally
+  let place = $state(device?.place ? placeText(device.place) : '')
+  // svelte-ignore state_referenced_locally
+  let written = $state<Record<string, string>>(Object.fromEntries(own.list.map((f) => [f.id, device?.fields?.[f.id] ?? ''])))
   let values = $state<Record<string, unknown>>({})
   let secretValues = $state<Record<string, string>>({})
   let busy = $state<'' | 'test' | 'save'>('')
@@ -68,7 +76,7 @@
   function input(): DeviceInput {
     const secrets: Record<string, string> = {}
     for (const [k, v] of Object.entries(secretValues)) if (v !== '') secrets[k] = v
-    return { name: name.trim(), driver: driverId, host: host.trim(), site: site.trim(), tags: [...tags], note: note.trim(), config: { ...values }, secrets }
+    return { name: name.trim(), driver: driverId, host: host.trim(), site: site.trim(), group: group.trim(), tags: [...tags], note: note.trim(), place: place.trim(), fields: { ...written }, config: { ...values }, secrets }
   }
 
   async function runTest() {
@@ -133,13 +141,18 @@
       <div class="row">
         <label class="grow">
           <span>Site</span>
-          <input bind:value={site} list="known-sites" placeholder="Optional, for grouping" />
-          <datalist id="known-sites">{#each sites as s (s)}<option value={s}></option>{/each}</datalist>
+          <input bind:value={site} list="known-sites" placeholder="Optional" />
+          <datalist id="known-sites">{#each sitesOf(devices) as s (s)}<option value={s}></option>{/each}</datalist>
         </label>
-        <div class="grow field">
-          <label for="device-tags"><span>Tags</span></label>
-          <TagInput id="device-tags" bind:tags known={knownTags} />
-        </div>
+        <label class="grow">
+          <span>Group in the site</span>
+          <input bind:value={group} list="known-groups" placeholder="Optional: a floor, a rack" />
+          <datalist id="known-groups">{#each groupsOf(devices).filter((g) => g.site === site.trim()) as g (g.name)}<option value={g.name}></option>{/each}</datalist>
+        </label>
+      </div>
+      <div class="field">
+        <label for="device-tags"><span>Tags</span></label>
+        <TagInput id="device-tags" bind:tags known={tagsOf(devices)} />
       </div>
 
       {#if drv && !through}
@@ -188,6 +201,21 @@
         <span>Note</span>
         <input bind:value={note} placeholder="Where it stands, whom to call" />
       </label>
+      <label>
+        <span>Coordinates</span>
+        <input bind:value={place} placeholder="50.4501, 30.5234" spellcheck="false" />
+        <small>Only when it does not stand where its site does. The place of a site is chosen on the map.</small>
+      </label>
+      {#if own.list.length}
+        <div class="own">
+          {#each own.list as f (f.id)}
+            <label>
+              <span>{f.name}</span>
+              <FieldInput field={f} bind:value={() => written[f.id] ?? '', (v) => (written[f.id] = v)} />
+            </label>
+          {/each}
+        </div>
+      {/if}
 
       {#if test}
         <div class="test" role="status">
@@ -259,6 +287,11 @@
     flex: 1 1 200px;
     min-width: 0;
   }
+  .own {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px 12px;
+  }
   .field {
     display: flex;
     flex-direction: column;
@@ -324,6 +357,9 @@
     color: var(--negative);
   }
   footer {
+    position: sticky; /* a form with many fields is longer than the window */
+    bottom: 0;
+    background: var(--surface);
     display: flex;
     gap: 8px;
     padding: 16px 24px 24px;

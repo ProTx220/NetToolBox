@@ -14,6 +14,7 @@ import (
 type mfile struct {
 	id, name, typ string
 	data          []byte
+	saved         *saved // of a backup
 }
 
 type fsState struct {
@@ -137,6 +138,8 @@ func (s *Server) fileCommands(cmd string, args map[string]string) ([]map[string]
 			data = append(data, byte(i*7))
 		}
 		s.putFile(name+".backup", "backup", data)
+		s.initStore()
+		s.fs.files[name+".backup"].saved = &saved{args["password"], s.Identity, s.st.clone()}
 		return nil, nil, true
 	case "/file/print":
 		var out []map[string]string

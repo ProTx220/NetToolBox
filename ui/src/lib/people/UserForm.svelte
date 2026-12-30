@@ -6,6 +6,7 @@
   import { compare, sitesOf } from '../fleet/fleet.svelte'
   import { me } from '../me.svelte'
   import { makePassword, roles } from './people'
+  import SitePick from './SitePick.svelte'
 
   let {
     user,
@@ -79,10 +80,6 @@
     password = makePassword()
     copied = false
   }
-
-  function pick(site: string, on: boolean) {
-    sites = on ? [...sites, site] : sites.filter((s) => s !== site)
-  }
 </script>
 
 <dialog class="sheet" bind:this={dialog} onclose={onClose} aria-labelledby="user-title">
@@ -108,23 +105,7 @@
         </fieldset>
 
         {#if role !== 'admin'}
-          <fieldset>
-            <legend>Devices</legend>
-            <label class="check"><input type="radio" name="limited" value={false} bind:group={limited} /><span>All</span></label>
-            <label class="check">
-              <input type="radio" name="limited" value={true} bind:group={limited} disabled={!known.length} />
-              <span>Only some sites{#if !known.length}<small>No device has a site yet</small>{/if}</span>
-            </label>
-            {#if limited}
-              <div class="sites">
-                {#each known as s (s)}
-                  <label class="check">
-                    <input type="checkbox" checked={sites.includes(s)} onchange={(e) => pick(s, e.currentTarget.checked)} /><span>{s}</span>
-                  </label>
-                {/each}
-              </div>
-            {/if}
-          </fieldset>
+          <SitePick {known} bind:limited bind:sites />
         {/if}
 
         {#if !was || given}
@@ -194,14 +175,6 @@
   }
   .check small {
     display: block;
-  }
-  .sites {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: 8px 16px;
-    padding-left: 26px;
-    max-height: 200px;
-    overflow: auto;
   }
   .pw {
     display: flex;

@@ -3,6 +3,7 @@ package server
 import (
 	"errors"
 	"net/http"
+	"regexp"
 	"strconv"
 	"time"
 
@@ -18,13 +19,20 @@ import (
 // administrator. The desktop opens its window with a token of its own and has no accounts.
 
 // GET /auth?token=...: the desktop window is opened with this link; it trades the token for a cookie,
-// so the token does not stay in the address.
+// so the token does not stay in the address. &to= is the page to begin with.
 func (s *Server) handleAuthLink(w http.ResponseWriter, r *http.Request) {
 	if s.opt.Users == nil && auth.Equal(r.URL.Query().Get("token"), s.opt.Token) {
 		s.setCookie(w, r, s.opt.Token)
 	}
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	to := r.URL.Query().Get("to")
+	if !pagePath.MatchString(to) {
+		to = "/"
+	}
+	http.Redirect(w, r, to, http.StatusSeeOther)
 }
+
+// pagePath is a page of our own, never another site ("//host").
+var pagePath = regexp.MustCompile(`^(/[A-Za-z0-9_-]+)+$`)
 
 // GET /api/v1/auth: what the sign-in page has to ask for.
 func (s *Server) handleAuthState(w http.ResponseWriter, r *http.Request) {

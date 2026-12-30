@@ -152,7 +152,8 @@ func (s *session) Facts(ctx context.Context) (model.Facts, error) {
 		add("Access point", mac(w.APMAC))
 	}
 	if g := st.GPS.V; g.Fix.V > 0 && g.Lat.OK && g.Lon.OK {
-		add("Location", strconv.FormatFloat(g.Lat.V, 'f', 5, 64)+", "+strconv.FormatFloat(g.Lon.V, 'f', 5, 64))
+		f.Location = strconv.FormatFloat(g.Lat.V, 'f', 5, 64) + ", " + strconv.FormatFloat(g.Lon.V, 'f', 5, 64)
+		add("Location", f.Location)
 	}
 	return f, nil
 }

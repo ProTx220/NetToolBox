@@ -34,10 +34,11 @@ const (
 )
 
 type Event struct {
-	Type     string          `json:"type"` // "device" | "removed" | "alert"
+	Type     string          `json:"type"` // "device" | "removed" | "alert" | "open"
 	DeviceID string          `json:"deviceId"`
 	Snapshot *model.Snapshot `json:"snapshot,omitempty"`
 	Alert    any             `json:"alert,omitempty"` // package alerts tells the open UIs
+	Path     string          `json:"path,omitempty"`  // open: the page a clicked notification of the desktop app is about
 }
 
 type Manager struct {

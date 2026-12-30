@@ -1,4 +1,4 @@
-import type { Role, User } from '../api'
+import type { KeyRole, Role, User } from '../api'
 
 export const roles: { key: Role; name: string; help: string }[] = [
   { key: 'viewer', name: 'Viewer', help: 'Sees the state of devices, traffic, clients, the log and alerts. Changes nothing.' },
@@ -11,7 +11,14 @@ export const roles: { key: Role; name: string; help: string }[] = [
 ]
 export const roleName = (r: Role) => roles.find((x) => x.key === r)?.name ?? r
 
-export const sitesText = (u: User) => (u.limited ? (u.sites ?? []).join(', ') : 'All')
+export const keyRoles: { key: KeyRole; name: string; help: string }[] = [
+  { key: 'metrics', name: 'Metrics only', help: 'Reads the measured values at /metrics, for Prometheus. Nothing else.' },
+  { key: 'viewer', name: 'Viewer', help: 'Reads what a viewer sees: devices, traffic, clients, the log and alerts.' },
+  { key: 'operator', name: 'Operator', help: 'Can also change devices, open the terminal and read passwords kept in configurations.' },
+]
+export const keyRoleName = (r: KeyRole) => keyRoles.find((x) => x.key === r)?.name ?? r
+
+export const sitesText = (u: Pick<User, 'limited' | 'sites'>) => (u.limited ? (u.sites ?? []).join(', ') : 'All')
 
 // A password to hand over: letters and digits nobody mixes up, in groups that are easy to read out.
 export function makePassword(): string {

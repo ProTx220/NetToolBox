@@ -186,14 +186,27 @@ type Restored struct {
 	Done     int       `json:"done"`
 	Failures []Failure `json:"failures"`
 	NotDone  int       `json:"notDone,omitempty"` // the device stopped answering before these
+	Undone   string    `json:"undone,omitempty"`  // it takes all of it back by itself: why and when
 }
 
-// Apply runs the steps one after another. A refused one does not stop the others.
-func Apply(ctx context.Context, dev driver.Configurable, steps []Step, progress func(done, total int)) Restored {
+// Apply runs the steps one after another. A refused one does not stop the others. guard is the undo the
+// device has been given for them, if any; to keep the changes is up to the caller.
+func Apply(ctx context.Context, dev driver.Configurable, steps []Step, guard driver.Undo, progress func(done, total int)) Restored {
 	res := Restored{Failures: []Failure{}}
 	for i, s := range steps {
 		progress(i, len(steps))
-		sctx, cancel := context.WithTimeout(ctx, time.Minute)
+		if guard != nil {
+			if err := guard.Extend(ctx); err != nil {
+				res.Failures = append(res.Failures, Failure{"Automatic undo", driver.Describe(err)})
+				res.NotDone = len(steps) - i
+				break
+			}
+		}
+		limit := time.Minute
+		if guard != nil {
+			limit = driver.StepLimit
+		}
+		sctx, cancel := context.WithTimeout(ctx, limit)
 		_, err := dev.ConfigWrite(sctx, s.method, s.path, s.body)
 		cancel()
 		if err == nil {

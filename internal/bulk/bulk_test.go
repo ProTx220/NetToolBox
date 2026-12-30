@@ -290,7 +290,7 @@ func TestClock(t *testing.T) {
 	r.expect(late.ID, Done, "", 5)
 	for _, sp := range []Spec{{Kind: Reboot}, {Kind: "x", Devices: r.ids}, {Kind: Command, Devices: r.ids}, {Kind: Command, Devices: r.ids, Command: "a {{pass}}"},
 		{Kind: Reboot, Devices: []string{"gone"}}, {Kind: Reboot, Devices: r.ids, Start: in(-time.Hour)}, {Kind: Reboot, Devices: r.ids, Start: in(time.Hour), Until: in(time.Minute)},
-		{Kind: Reboot, Devices: r.ids, AtOnce: 500}} {
+		{Kind: Reboot, Devices: r.ids, AtOnce: 500}, {Kind: Command, Devices: r.ids, Command: "ls", Undo: true}} {
 		if _, err := r.Create(sp, "Anna"); err == nil {
 			t.Errorf("taken: %+v", sp)
 		}
@@ -365,14 +365,14 @@ func TestSavedCommands(t *testing.T) {
 
 func TestExpand(t *testing.T) {
 	d := inventory.Device{Name: "Shop 1", Host: "10.0.0.1"}
-	if s, err := expand(`/system identity set name="{{ Name }}" ; :do {} # {{host}}`, d); err != nil || s != `/system identity set name="Shop 1" ; :do {} # 10.0.0.1` {
+	if s, err := expand(inventory.Filler{}, `/system identity set name="{{ Name }}" ; :do {} # {{host}}`, d); err != nil || s != `/system identity set name="Shop 1" ; :do {} # 10.0.0.1` {
 		t.Error(s, err)
 	}
-	if _, err := expand("{{site}}", d); err == nil {
+	if _, err := expand(inventory.Filler{}, "{{site}}", d); err == nil {
 		t.Error("an empty field")
 	}
 	d.Name = `x"; /system reset-configuration`
-	if _, err := expand("{{name}}", d); err == nil {
+	if _, err := expand(inventory.Filler{}, "{{name}}", d); err == nil {
 		t.Error("a name that is a command")
 	}
 }
@@ -535,5 +535,34 @@ func TestTooLateToInstall(t *testing.T) {
 	r.clock = r.clock.Add(14 * time.Hour)
 	if _, did := do(true); did != "[fetch upgrade]" {
 		t.Error(did)
+	}
+}
+
+type shell struct{ driver.Session }
+
+func (shell) ShellTarget() driver.ShellTarget { return driver.ShellTarget{} }
+
+func TestCommandTakesFields(t *testing.T) {
+	r := newRig(t, 1)
+	f, err := r.Store.SaveField(inventory.Field{Name: "Sign", Type: "text"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	job := r.create(Spec{Kind: Command, Devices: r.ids, Command: "name {{sign}}"})
+	try := func() string {
+		d, _ := r.Store.Get(r.ids[0])
+		return r.command(context.Background(), &Job{ID: job.ID, Spec: Spec{Kind: Command, Command: "name {{sign}}"}}, d, shell{},
+			func() error { return errors.New("filled in") }, func(string) {}).text
+	}
+	if got := try(); got != "The device has no sign to put in place of {{sign}}" {
+		t.Error(got)
+	}
+	for value, want := range map[string]string{"lv-7": "Filled in", `x"; /quit`: "The sign of the device has characters that are not safe in a command"} {
+		if _, err := r.Store.Label(inventory.Labels{IDs: r.ids, Fields: map[string]string{f.ID: value}}); err != nil {
+			t.Fatal(err)
+		}
+		if got := try(); got != want {
+			t.Errorf("%s: %s", value, got)
+		}
 	}
 }

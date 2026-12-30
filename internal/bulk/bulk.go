@@ -68,6 +68,10 @@ type Spec struct {
 
 	Template string `json:"template,omitempty"` // its id
 
+	// Undo: a device that cannot be reached after a command or a template takes the changes back by itself,
+	// when it can do that (driver.Undoer).
+	Undo bool `json:"undo,omitempty"`
+
 	Careful bool `json:"careful"` // in waves
 	Ask     bool `json:"ask"`     // hold after every wave but the last
 	AtOnce  int  `json:"atOnce"`
@@ -151,7 +155,7 @@ type Templates interface {
 	// Fits gives the name and the revision of a template that is for all these devices.
 	Fits(id string, devices []inventory.Device) (name string, rev int, err error)
 	// Apply changes what differs. skip: there was nothing to change, or nothing that can be.
-	Apply(ctx, stop context.Context, id string, rev int, d inventory.Device, backup func() error, say func(string)) (text, output string, skip bool, err error)
+	Apply(ctx, stop context.Context, id string, rev int, d inventory.Device, undo bool, backup func() error, say func(string)) (text, output string, skip bool, err error)
 }
 
 // Windows knows the hours in which devices may be worked on (updates.Service).
@@ -478,6 +482,11 @@ func (s *Service) prune() {
 var ErrNotFound = errors.New("no such job")
 
 // Create checks a job and starts it, or puts it on the clock.
+func undoes(id string) bool {
+	d, ok := driver.Get(id)
+	return ok && d.Info().Undo
+}
+
 func (s *Service) Create(sp Spec, by string) (*Job, error) {
 	j := &Job{Spec: sp, By: by, Created: s.now().UTC(), State: Scheduled}
 	seen := map[string]bool{}
@@ -513,7 +522,7 @@ func (s *Service) Create(sp Spec, by string) (*Job, error) {
 				return nil, errors.New("these devices understand different commands: choose devices of one kind")
 			}
 		}
-		if err := inventory.CheckFields(j.Command); err != nil {
+		if err := s.Store.Filler().Check(j.Command); err != nil {
 			return nil, err
 		}
 		if j.Timeout == 0 {
@@ -541,6 +550,12 @@ func (s *Service) Create(sp Spec, by string) (*Job, error) {
 	}
 	if j.Kind != Template {
 		j.Template = ""
+	}
+	if j.Kind != Template && j.Kind != Command {
+		j.Undo = false
+	}
+	if j.Kind == Command && j.Undo && !undoes(j.Driver) { // nobody shall count on it in vain
+		return nil, errors.New("these devices cannot take changes back by themselves")
 	}
 	if j.AtOnce == 0 {
 		j.AtOnce = 5

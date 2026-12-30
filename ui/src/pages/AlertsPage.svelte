@@ -1,16 +1,17 @@
 <script lang="ts">
-  import { BellOff } from '@lucide/svelte'
+  import { BellOff, BellRing } from '@lucide/svelte'
   import { onMount } from 'svelte'
   import Channels from '../lib/alerts/Channels.svelte'
   import Journal from '../lib/alerts/Journal.svelte'
   import MuteDialog from '../lib/alerts/MuteDialog.svelte'
+  import PopupsDialog from '../lib/alerts/PopupsDialog.svelte'
   import Rules from '../lib/alerts/Rules.svelte'
-  import { api, type Channel, type ChannelType, type Device } from '../lib/api'
+  import { api, type Channel, type ChannelType, type Device, type Info } from '../lib/api'
   import { live } from '../lib/live.svelte'
   import { me } from '../lib/me.svelte'
   import { link } from '../lib/router.svelte'
 
-  let { tab, devices }: { tab: string; devices: Device[] } = $props()
+  let { tab, devices, mode }: { tab: string; devices: Device[]; mode: Info['mode'] } = $props()
 
   const TABS = [
     { key: 'journal', label: 'Journal', href: '/alerts' },
@@ -26,6 +27,7 @@
   let types = $state<ChannelType[]>([])
   let channels = $state<Channel[] | null>(null)
   let muting = $state(false)
+  let popping = $state(false)
   let error = $state('')
 
   const open = $derived(live.alerts.filter((a) => !a.end).length)
@@ -47,11 +49,14 @@
       <h1>Alerts</h1>
       <p class="muted">{open === 0 ? 'No open alerts' : open === 1 ? '1 open alert' : `${open} open alerts`}</p>
     </div>
-    {#if me.can('operator')}
-      <div class="actions">
+    <div class="actions">
+      {#if mode === 'server'}
+        <button onclick={() => (popping = true)}><BellRing size={16} strokeWidth={1.5} />Notifications</button>
+      {/if}
+      {#if me.can('operator')}
         <button onclick={() => (muting = true)}><BellOff size={16} strokeWidth={1.5} />Mute</button>
-      </div>
-    {/if}
+      {/if}
+    </div>
   </header>
 
   {#if TABS.length > 1}
@@ -74,6 +79,9 @@
   {/if}
 </div>
 
+{#if popping}
+  <PopupsDialog onClose={() => (popping = false)} />
+{/if}
 {#if muting}
   <MuteDialog {devices} onSaved={() => live.loadAlerts()} onClose={() => (muting = false)} />
 {/if}

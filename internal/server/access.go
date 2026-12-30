@@ -23,6 +23,7 @@ import (
 type rule struct {
 	role  users.Role // at least
 	self  bool       // about the user's own account: open even before a new password is chosen
+	gauge bool       // measured values: also for a key that reads nothing else
 	whole bool       // concerns all devices: not for users who are limited to some sites
 	act   string     // what the journal says about it; "" is not worth a line
 }
@@ -52,20 +53,33 @@ var rules = map[string]rule{
 	"PUT /api/v1/users/{user}":       {role: admin, act: "Changed a user"},
 	"DELETE /api/v1/users/{user}":    {role: admin, act: "Removed a user"},
 	"POST /api/v1/users/{user}/{do}": {role: admin, act: "Changed the sign-in of a user"},
+	"GET /api/v1/keys":               {role: admin},
+	"POST /api/v1/keys":              {role: admin, act: "Added an API key"},
+	"DELETE /api/v1/keys/{key}":      {role: admin, act: "Removed an API key"},
 	"GET /api/v1/audit":              {role: admin},
 
+	// For Prometheus
+	"GET /metrics": {role: viewer, gauge: true},
+
 	// The list of devices, their addresses and logins
-	"GET /api/v1/devices":         {role: viewer},
-	"POST /api/v1/devices":        {role: admin, act: "Added a device"},
-	"POST /api/v1/devices/test":   {role: admin},
-	"POST /api/v1/devices/import": {role: admin, act: "Imported devices"},
-	"POST /api/v1/devices/labels": {role: admin, act: "Changed sites and tags"},
-	"GET " + dev + "/managed":     {role: viewer},
-	"POST " + dev + "/managed":    {role: admin, act: "Added devices of a controller"},
-	"GET /api/v1/discovery":       {role: admin},
-	"GET " + dev:                  {role: viewer},
-	"PUT " + dev:                  {role: admin, act: "Changed a device"},
-	"DELETE " + dev:               {role: admin, act: "Removed a device"},
+	"GET /api/v1/devices":           {role: viewer},
+	"POST /api/v1/devices":          {role: admin, act: "Added a device"},
+	"POST /api/v1/devices/test":     {role: admin},
+	"POST /api/v1/devices/import":   {role: admin, act: "Imported devices"},
+	"POST /api/v1/devices/labels":   {role: admin, act: "Changed sites, tags or fields"},
+	"GET /api/v1/fields":            {role: viewer},
+	"POST /api/v1/fields":           {role: admin, whole: true, act: "Changed a device field"},
+	"PUT /api/v1/fields/order":      {role: admin, whole: true, act: "Changed the order of the device fields"},
+	"DELETE /api/v1/fields/{field}": {role: admin, whole: true, act: "Removed a device field"},
+	"GET " + dev + "/managed":       {role: viewer},
+	"POST " + dev + "/managed":      {role: admin, act: "Added devices of a controller"},
+	"GET /api/v1/inbox":             {role: admin},
+	"POST /api/v1/inbox/search":     {role: admin},
+	"PUT /api/v1/inbox/settings":    {role: admin, act: "Changed the search for devices"},
+	"PUT /api/v1/inbox/ignored":     {role: admin, act: "Changed which found devices are ignored"},
+	"GET " + dev:                    {role: viewer},
+	"PUT " + dev:                    {role: admin, act: "Changed a device"},
+	"DELETE " + dev:                 {role: admin, act: "Removed a device"},
 
 	// Looking at a device. Settings, configurations, messages and outputs hold passwords and codes: not here.
 	"POST " + dev + "/poll":             {role: viewer},
@@ -75,6 +89,7 @@ var rules = map[string]rule{
 	"GET " + dev + "/usage/sources":     {role: viewer},
 	"GET " + dev + "/usage":             {role: viewer},
 	"GET " + dev + "/usage/limits":      {role: viewer},
+	"GET " + dev + "/trends":            {role: viewer},
 	"POST " + dev + "/clients/scan":     {role: operator},
 	"GET " + dev + "/clients/scan":      {role: operator},
 	"POST " + dev + "/clients/wake":     {role: operator, act: "Woke a client"},
@@ -188,6 +203,7 @@ var rules = map[string]rule{
 	"PUT /api/v1/logs/receiver":           {role: admin, whole: true, act: "Changed the receiving of logs"},
 	"GET /api/v1/logs/watches":            {role: admin, whole: true},
 	"POST /api/v1/logs/watches":           {role: admin, whole: true, act: "Changed an alert on a log text"},
+	"POST /api/v1/logs/watches/try":       {role: admin, whole: true},
 	"DELETE /api/v1/logs/watches/{watch}": {role: admin, whole: true, act: "Removed an alert on a log text"},
 
 	// A report is about the sites its reader sees.
@@ -209,6 +225,12 @@ var rules = map[string]rule{
 	"DELETE /api/v1/topology/links/{link}": {role: operator, act: "Removed a drawn link from the map"},
 	"PUT /api/v1/topology/hidden":          {role: operator, whole: true, act: "Changed what the map shows"},
 	"PUT /api/v1/topology/layout":          {role: operator},
+
+	// Where things stand on the land, and the map of it
+	"GET /api/v1/places":            {role: viewer},
+	"PUT /api/v1/places":            {role: admin, act: "Changed where something stands"},
+	"PUT /api/v1/places/base":       {role: admin, whole: true, act: "Changed where the map comes from"},
+	"GET /api/v1/tiles/{z}/{x}/{y}": {role: viewer},
 
 	"GET /api/v1/alerts":                  {role: viewer},
 	"GET /api/v1/alerts/rules":            {role: viewer},
@@ -238,6 +260,7 @@ type visitor struct {
 	session string
 	done    <-chan struct{} // closed when what they may do has changed; nil for the desktop
 	note    *string         // the detail for the journal
+	key     bool            // a program with an API key: it has no account of its own
 }
 
 type visitorKey struct{}
@@ -255,6 +278,14 @@ func note(r *http.Request, detail string) {
 }
 
 func (s *Server) visitor(r *http.Request) (visitor, bool) {
+	// A key counts for itself, whatever cookie is there too. Another token is the business of a proxy in front.
+	if key, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok && strings.HasPrefix(key, users.KeyPrefix) {
+		if s.opt.Users == nil {
+			return visitor{}, false
+		}
+		u, done, ok := s.opt.Users.ByKey(key, s.ip(r))
+		return visitor{User: u, done: done, key: true}, ok
+	}
 	c, err := r.Cookie(cookieName)
 	if err != nil {
 		return visitor{}, false
@@ -299,6 +330,10 @@ func (s *Server) authed(next http.Handler) http.Handler {
 		case v.Renew && !ru.self:
 			writeJSON(w, http.StatusForbidden, map[string]any{"error": "Choose a new password first", "renew": true})
 			return
+		case v.key && strings.Contains(r.Pattern, "/api/v1/me/"):
+			refuse(http.StatusForbidden, "An API key has no account")
+			return
+		case ru.gauge && v.Role == users.Metrics:
 		case v.Role.Rank() < ru.role.Rank() || v.Role.Rank() < 1:
 			refuse(http.StatusForbidden, "Your role does not allow this")
 			return
@@ -458,6 +493,32 @@ func (s *Server) registerAccess(mux *routes) {
 		userDone(w, us.EndOthers(who(r).ID, who(r).session))
 	})
 
+	if s.opt.Store != nil && s.opt.Monitor != nil {
+		h("GET /metrics", s.handleMetrics)
+	}
+	h("GET /api/v1/keys", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, http.StatusOK, us.Keys()) })
+	h("POST /api/v1/keys", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			users.Key
+			Days int `json:"days"`
+		}
+		if !readJSON(w, r, &body) {
+			return
+		}
+		secret, k, err := us.AddKey(body.Key, body.Days, who(r).Name)
+		if err != nil {
+			writeUserError(w, err)
+			return
+		}
+		note(r, keyRights(k))
+		writeJSON(w, http.StatusCreated, map[string]any{"key": k, "secret": secret})
+	})
+	h("DELETE /api/v1/keys/{key}", func(w http.ResponseWriter, r *http.Request) {
+		k, err := us.RemoveKey(r.PathValue("key"))
+		note(r, k.Name)
+		userDone(w, err)
+	})
+
 	h("GET /api/v1/users", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, http.StatusOK, us.List()) })
 	h("POST /api/v1/users", func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
@@ -530,6 +591,14 @@ func rights(u users.User) string {
 	return t
 }
 
+func keyRights(k users.Key) string {
+	t := rights(users.User{Name: k.Name, Role: k.Role, Limited: k.Limited, Sites: k.Sites})
+	if !k.Expires.IsZero() {
+		t += ", until " + k.Expires.Format("2006-01-02")
+	}
+	return t
+}
+
 func userDone(w http.ResponseWriter, err error) {
 	if err != nil {
 		writeUserError(w, err)
@@ -542,7 +611,7 @@ func writeUserError(w http.ResponseWriter, err error) {
 	status := http.StatusBadRequest
 	var wait *users.Wait
 	switch {
-	case errors.Is(err, users.ErrNotFound):
+	case errors.Is(err, users.ErrNotFound), errors.Is(err, users.ErrNoKey):
 		status = http.StatusNotFound
 	case errors.As(err, &wait):
 		status = http.StatusTooManyRequests

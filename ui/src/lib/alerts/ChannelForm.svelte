@@ -1,17 +1,18 @@
 <script lang="ts">
   // Add or edit a channel. The fields come from the backend, like those of a device.
   import { onMount } from 'svelte'
-  import { api, type Channel, type ChannelInput, type ChannelType } from '../api'
+  import { api, type Channel, type ChannelInput, type ChannelType, type Device, type Group } from '../api'
+  import { groupsOf, sitesOf, tagsOf } from '../fleet/fleet.svelte'
+  import PlacePick from '../fleet/PlacePick.svelte'
   import TagInput from '../fleet/TagInput.svelte'
 
   let {
     types,
     channel = null,
-    sites,
-    tags: known,
+    devices,
     onSaved,
     onClose,
-  }: { types: ChannelType[]; channel?: Channel | null; sites: string[]; tags: string[]; onSaved: () => void; onClose: () => void } = $props()
+  }: { types: ChannelType[]; channel?: Channel | null; devices: Device[]; onSaved: () => void; onClose: () => void } = $props()
 
   let dialog: HTMLDialogElement
   // The channel is copied once; it does not change while the dialog is open.
@@ -23,6 +24,7 @@
   let recovery = $state(c?.recovery ?? true)
   let faults = $state(c?.faults ? 'faults' : 'all')
   let onlySites = $state<string[]>([...(c?.sites ?? [])])
+  let onlyGroups = $state<Group[]>([...(c?.groups ?? [])])
   let tags = $state<string[]>([...(c?.tags ?? [])])
   let config = $state<Record<string, string>>({ ...(c?.config ?? {}) })
   let secrets = $state<Record<string, string>>({})
@@ -31,8 +33,7 @@
   let ok = $state('')
 
   const type = $derived(types.find((t) => t.id === typeId)!)
-  // Sites the channel is set to stay in the list when no device is there any more.
-  const offered = $derived([...new Set([...sites, ...(c?.sites ?? [])])])
+  const offered = $derived(sitesOf(devices).length + groupsOf(devices).length + onlySites.length + onlyGroups.length > 0)
 
   onMount(() => dialog.showModal())
 
@@ -51,6 +52,7 @@
       recovery,
       faults: faults === 'faults',
       sites: [...onlySites],
+      groups: [...onlyGroups],
       tags: [...tags],
       config: conf,
       secrets: sec,
@@ -124,27 +126,16 @@
           <option value="faults">Only devices that do not answer</option>
         </select>
       </label>
-      {#if offered.length}
+      {#if offered}
         <fieldset>
-          <legend>Only these sites</legend>
-          <div class="sites">
-            {#each offered as s (s)}
-              <label class="check">
-                <input
-                  type="checkbox"
-                  checked={onlySites.includes(s)}
-                  onchange={(e) => (onlySites = e.currentTarget.checked ? [...onlySites, s] : onlySites.filter((x) => x !== s))}
-                />
-                {s}
-              </label>
-            {/each}
-          </div>
-          {#if !onlySites.length}<small>None chosen: all sites</small>{/if}
+          <legend>Only these sites and groups</legend>
+          <PlacePick {devices} bind:sites={onlySites} bind:groups={onlyGroups} />
+          {#if !onlySites.length && !onlyGroups.length}<small>None chosen: all sites</small>{/if}
         </fieldset>
       {/if}
       <div class="field">
         <label for="channel-tags">Only devices with one of these tags</label>
-        <TagInput id="channel-tags" bind:tags {known} placeholder="All devices" />
+        <TagInput id="channel-tags" bind:tags known={tagsOf(devices)} placeholder="All devices" />
       </div>
       <label class="check"><input type="checkbox" bind:checked={recovery} />Also tell when it is over</label>
     </div>
@@ -176,12 +167,5 @@
   legend {
     padding: 0 0 6px;
     font-weight: 500;
-  }
-  .sites {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 16px;
-    max-height: 120px;
-    overflow: auto;
   }
 </style>

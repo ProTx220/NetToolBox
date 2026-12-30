@@ -1,15 +1,17 @@
 <script lang="ts">
-  // The fleet: every device with its state, narrowed by site, tag, text or "needs attention".
-  import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Download, Play, Plus, Radar, Tag, Upload } from '@lucide/svelte'
-  import { api, typeName, type Device, type DevicePreset, type DriverInfo, type Issue, type Snapshot } from '../lib/api'
+  // The fleet: every device with its state, narrowed by site, group, tag, text or "needs attention".
+  import { onMount } from 'svelte'
+  import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Download, Pencil, Play, Plus, Radar, Upload } from '@lucide/svelte'
+  import { api, typeName, type Device, type DriverInfo, type Issue, type Place, type Snapshot } from '../lib/api'
   import { saveCsv } from '../lib/csv'
   import DeviceForm from '../lib/DeviceForm.svelte'
-  import FindDevices from '../lib/FindDevices.svelte'
-  import { compare, fleet, hasTag, sitesOf, tagsOf, type SortKey } from '../lib/fleet/fleet.svelte'
+  import { compare, fleet, groupsOf, hasTag, sitesOf, tagsOf, type SortKey } from '../lib/fleet/fleet.svelte'
   import ImportDialog from '../lib/fleet/ImportDialog.svelte'
   import LabelDialog from '../lib/fleet/LabelDialog.svelte'
+  import { compareValues, own, show } from '../lib/fleet/own.svelte'
   import { duration, lasting, num, rsrpQuality, qualityText, stateLed, stateText } from '../lib/format'
   import JobForm from '../lib/jobs/JobForm.svelte'
+  import { placeText } from '../lib/geo/geo'
   import Led from '../lib/Led.svelte'
   import { live } from '../lib/live.svelte'
   import { me } from '../lib/me.svelte'
@@ -17,22 +19,37 @@
 
   let { drivers, devices = $bindable() }: { drivers: DriverInfo[]; devices: Device[] } = $props()
 
-  let dialog = $state<'' | 'add' | 'find' | 'import' | 'labels' | 'job'>('')
-  let preset = $state<DevicePreset | null>(null)
+  let dialog = $state<'' | 'add' | 'import' | 'labels' | 'job'>('')
+  let found = $state(0) // devices on the network that are not in the list
   let error = $state('')
-  const canFind = $derived(drivers.some((d) => d.id === 'routeros'))
+  onMount(() => {
+    own.load().catch((e) => (error = (e as Error).message)) // somebody may have changed them
+    if (me.can('admin')) api.inbox().then((o) => (found = o.items.filter((i) => !i.ignored).length), () => {})
+  })
 
   const names = $derived(new Map(devices.map((d) => [d.id, d.name])))
   const nameOf = (id?: string) => (id ? names.get(id) : undefined)
   const snap = (d: Device): Snapshot => live.snapshots[d.id] ?? d.snapshot
   const online = $derived(devices.filter((d) => snap(d).state === 'online').length)
   const sites = $derived(sitesOf(devices))
+  const groupList = $derived(groupsOf(devices))
   const tags = $derived(tagsOf(devices))
+  const extra = $derived(own.list.filter((f) => f.column))
+  // Sites with their groups under them; one choice for both.
+  const place = (site: string, group = '') => JSON.stringify([site, group])
+  const places = $derived(
+    [...sites, ...(devices.some((d) => !d.site) ? [''] : [])].flatMap((site) => [
+      { value: place(site), text: site || 'No site' },
+      ...groupList.filter((g) => g.site === site).map((g) => ({ value: place(site, g.name), text: `\u2003${g.name}` })),
+    ]),
+  )
   const now = $derived(live.tick ? Date.parse(live.tick.time) : Date.now())
 
   // A site or tag nobody has any more (the last device moved) must not leave the list empty for no visible reason.
   $effect(() => {
     if (fleet.site && fleet.site !== '*' && !sites.includes(fleet.site)) fleet.site = '*'
+    if (fleet.group && !groupList.some((g) => g.site === fleet.site && g.name === fleet.group)) fleet.group = ''
+    if (fleet.sort.key.startsWith('f:') && !extra.some((f) => `f:${f.id}` === fleet.sort.key)) fleet.by('name')
     if (fleet.tag && !tags.some((t) => t === fleet.tag)) fleet.tag = ''
   })
 
@@ -40,7 +57,7 @@
     const all = (s.modems ?? []).map((m) => m.rsrp).filter((v) => v !== undefined)
     return all.length ? Math.max(...all) : undefined
   }
-  const figure: Record<Exclude<SortKey, 'name'>, (s: Snapshot) => number | undefined> = {
+  const figure: Record<Exclude<SortKey, 'name' | `f:${string}`>, (s: Snapshot) => number | undefined> = {
     uptime: (s) => s.health?.uptimeSec || undefined,
     load: (s) => s.health?.load1 ?? (s.health?.cpuPct === undefined ? undefined : s.health.cpuPct / 100),
     memory: (s) => s.health?.memPct,
@@ -53,10 +70,11 @@
     const q = fleet.q.trim().toLowerCase()
     return devices.filter((d) => {
       if (fleet.site !== '*' && (d.site ?? '') !== fleet.site) return false
+      if (fleet.group && d.group !== fleet.group) return false
       if (fleet.tag && !hasTag(d, fleet.tag)) return false
       if (!q) return true
       const f = snap(d).facts
-      return [d.name, d.host, f?.address, nameOf(d.parent), d.site, d.note, f?.hostname, f?.model, f?.firmware, f?.serial, f?.mac, ...(d.tags ?? [])].some((v) =>
+      return [d.name, d.host, f?.address, nameOf(d.parent), d.site, d.group, d.note, f?.hostname, f?.model, f?.firmware, f?.serial, f?.mac, ...(d.tags ?? []), ...own.list.flatMap((x) => [d.fields?.[x.id], show(x, d.fields?.[x.id])])].some((v) =>
         v?.toLowerCase().includes(q),
       )
     })
@@ -66,16 +84,26 @@
     const { key, down } = fleet.sort
     const list = [...(fleet.attention ? troubled : matching)]
     if (key === 'name') return list.sort((a, b) => (down ? -1 : 1) * compare(a.name, b.name))
-    const v = new Map(list.map((d) => [d.id, figure[key](snap(d))]))
+    const field = own.list.find((f) => `f:${f.id}` === key)
+    if (field) {
+      const of = (d: Device) => d.fields?.[field.id]
+      return list.sort((a, b) => {
+        const [x, y] = [of(a), of(b)]
+        if (!x || !y) return +!x - +!y || compare(a.name, b.name)
+        return (down ? -1 : 1) * compareValues(field, x, y) || compare(a.name, b.name)
+      })
+    }
+    const v = new Map(list.map((d) => [d.id, figure[key as keyof typeof figure]?.(snap(d))]))
     return list.sort((a, b) => {
       const [x, y] = [v.get(a.id), v.get(b.id)]
       if (x === undefined || y === undefined) return +(x === undefined) - +(y === undefined) || compare(a.name, b.name)
       return (down ? y - x : x - y) || compare(a.name, b.name)
     })
   })
-  const grouped = $derived(fleet.grouped && sites.length > 0)
-  const groups = $derived.by(() => {
-    if (!grouped) return [{ site: null as string | null, list: shown }]
+  const grouped = $derived(fleet.grouped && sites.length + groupList.length > 0)
+  type Part = { key: string; site: string; group: string; list: Device[]; all: Device[] } // all: with those of its groups
+  const parts = $derived.by((): Part[] => {
+    if (!grouped) return [{ key: '', site: '', group: '', list: shown, all: shown }]
     const by = new Map<string, Device[]>()
     for (const d of shown) {
       const g = by.get(d.site ?? '')
@@ -83,12 +111,20 @@
       else by.set(d.site ?? '', [d])
     }
     // Devices without a site go last.
-    return [...by].map(([site, list]) => ({ site, list })).sort((a, b) => +!a.site - +!b.site || compare(a.site, b.site))
+    return [...by]
+      .sort(([a], [b]) => +!a - +!b || compare(a, b))
+      .flatMap(([site, all]) => [
+        { key: place(site), site, group: '', list: all.filter((d) => !d.group), all },
+        ...[...new Set(all.flatMap((d) => d.group || []))].sort(compare).map((group) => {
+          const list = all.filter((d) => d.group === group)
+          return { key: place(site, group), site, group, list, all: list }
+        }),
+      ])
   })
   const filtered = $derived(!!fleet.q.trim() || fleet.site !== '*' || !!fleet.tag || fleet.attention)
   const withSite = $derived(sites.length > 0 && !grouped)
   const withSignal = $derived(devices.some((d) => snap(d).modems?.length))
-  const columns = $derived(8 + +withSite + +withSignal)
+  const columns = $derived(8 + +withSite + +withSignal + extra.length)
 
   // Chosen devices. Only those on the screen count: a filter must not leave hidden ones in an action.
   let marked = $state<Record<string, boolean>>({})
@@ -109,20 +145,12 @@
     if (e.key === 'Enter' && e.target === e.currentTarget) open(d)
   }
 
-  function addFound(p: DevicePreset) {
-    preset = p
-    dialog = 'add'
-  }
-
   function closeDialog(which: typeof dialog) {
-    if (dialog !== which) return // Find closes after it has opened the add form
-    dialog = ''
-    preset = null
+    if (dialog === which) dialog = ''
   }
 
   async function added(d: Device) {
     dialog = ''
-    preset = null
     devices = [...devices, d]
     api.pollDevice(d.id).catch(() => {})
     if (drivers.find((v) => v.id === d.driver)?.controller) router.go(`/devices/${d.id}/managed`) // which of its devices to add
@@ -143,19 +171,27 @@
   }
 
   // The inventory as a table. The import reads the same column names, so the file can be edited and read back.
-  function exportCsv() {
+  async function exportCsv() {
+    let places: Record<string, Place> = {}
+    try {
+      places = (await api.places()).sites
+    } catch (e) {
+      error = (e as Error).message
+      return
+    }
+    const at = (p?: Place) => (p ? placeText(p) : '')
     const list = chosen.length ? chosen : shown
     const fields = new Map<string, string>()
     for (const v of drivers) for (const f of v.fields) if (!f.secret && !fields.has(f.key)) fields.set(f.key, f.label)
     const yes = (v: unknown) => (typeof v === 'boolean' ? (v ? 'yes' : 'no') : v)
     saveCsv(
       'devices',
-      ['Name', 'Address', 'Type', 'Site', 'Tags', 'Note', ...fields.values(), 'State', 'Model', 'Firmware', 'Serial', 'MAC', 'Host name',
+      ['Name', 'Address', 'Type', 'Site', 'Group', 'Tags', 'Note', 'Location', 'Site location', ...own.list.map((f) => f.name), ...fields.values(), 'State', 'Model', 'Firmware', 'Serial', 'MAC', 'Host name',
         'Operator', 'IMEI', 'ICCID', 'Controller'],
       list.map((d) => {
         const s = snap(d)
         const modem = (k: 'operator' | 'imei' | 'iccid') => s.modems?.map((m) => m[k]).filter(Boolean).join(' ')
-        return [d.name, d.host, typeName(drivers, d.driver), d.site, d.tags?.join(', '), d.note,
+        return [d.name, d.host, typeName(drivers, d.driver), d.site, d.group, d.tags?.join(', '), d.note, at(d.place), at(places[d.site ?? '']), ...own.list.map((f) => d.fields?.[f.id]),
           ...[...fields.keys()].map((k) => yes(d.config?.[k])), stateText[s.state], s.facts?.model, s.facts?.firmware, s.facts?.serial,
           s.facts?.mac, s.facts?.hostname, modem('operator'), modem('imei'), modem('iccid'), nameOf(d.parent)]
       }),
@@ -184,9 +220,9 @@
     </div>
     {#if me.can('admin')}
       <div class="actions">
-        {#if canFind}
-          <button onclick={() => (dialog = 'find')}><Radar size={16} strokeWidth={1.5} />Find devices</button>
-        {/if}
+        <button onclick={() => router.go('/found')} title={found ? `${found} on the network, not in the list` : undefined}>
+          <Radar size={16} strokeWidth={1.5} />Find devices{#if found}<span class="new">{found}</span>{/if}
+        </button>
         <button onclick={() => (dialog = 'import')}><Upload size={16} strokeWidth={1.5} />Import</button>
         <button class="primary" onclick={() => (dialog = 'add')}><Plus size={16} strokeWidth={1.5} />Add device</button>
       </div>
@@ -212,7 +248,7 @@
         {#if chosen.length}
           <span class="picked" role="status">{chosen.length} selected</span>
           {#if me.can('operator')}<button onclick={() => (dialog = 'job')}><Play size={16} strokeWidth={1.5} />Run</button>{/if}
-          {#if me.can('admin')}<button onclick={() => (dialog = 'labels')}><Tag size={16} strokeWidth={1.5} />Site and tags</button>{/if}
+          {#if me.can('admin')}<button onclick={() => (dialog = 'labels')}><Pencil size={16} strokeWidth={1.5} />Edit</button>{/if}
           <button onclick={exportCsv}><Download size={16} strokeWidth={1.5} />CSV</button>
           <button class="quiet" onclick={() => (marked = {})}>Clear selection</button>
         {:else}
@@ -223,11 +259,14 @@
             </button>
           </div>
           <input class="grow" type="search" bind:value={fleet.q} placeholder="Name, address, model or serial" aria-label="Filter devices" />
-          {#if sites.length}
-            <select bind:value={fleet.site} aria-label="Site">
+          {#if sites.length || groupList.length}
+            <select
+              value={fleet.site === '*' ? '*' : place(fleet.site, fleet.group)}
+              onchange={(e) => ([fleet.site, fleet.group] = e.currentTarget.value === '*' ? ['*', ''] : JSON.parse(e.currentTarget.value))}
+              aria-label="Site or group"
+            >
               <option value="*">All sites</option>
-              {#each sites as s (s)}<option value={s}>{s}</option>{/each}
-              {#if devices.some((d) => !d.site)}<option value="">No site</option>{/if}
+              {#each places as p (p.value)}<option value={p.value}>{p.text}</option>{/each}
             </select>
           {/if}
           {#if tags.length}
@@ -236,7 +275,7 @@
               {#each tags as t (t)}<option value={t}>{t}</option>{/each}
             </select>
           {/if}
-          {#if sites.length}
+          {#if sites.length || groupList.length}
             <label class="check">
               <input type="checkbox" checked={fleet.grouped} onchange={(e) => fleet.setGrouped(e.currentTarget.checked)} />Group by site
             </label>
@@ -277,6 +316,7 @@
                 </th>
                 {@render head('name', 'Device')}
                 {#if withSite}<th>Site</th>{/if}
+                {#each extra as f (f.id)}{@render head(`f:${f.id}`, f.name, f.type === 'number')}{/each}
                 <th>Model</th>
                 <th>Firmware</th>
                 {@render head('uptime', 'Uptime', true)}
@@ -286,18 +326,19 @@
                 {@render head('latency', 'Latency', true)}
               </tr>
             </thead>
-            {#each groups as g (g.site)}
-              {@const folded = grouped && !!fleet.closed[g.site ?? '']}
+            {#each parts as g (g.key)}
+              {@const shut = grouped && !!g.group && !!fleet.closed[place(g.site)]}
+              {@const folded = shut || (grouped && !!fleet.closed[g.key])}
               <tbody>
-                {#if grouped}
-                  {@const bad = g.list.filter((d) => live.issues(d.id).length > 0).length}
-                  <tr class="group">
+                {#if grouped && !shut}
+                  {@const bad = g.all.filter((d) => live.issues(d.id).length > 0).length}
+                  <tr class="group" class:inner={!!g.group}>
                     <td colspan={columns}>
-                      <button aria-expanded={!folded} onclick={() => (fleet.closed[g.site ?? ''] = !folded)}>
+                      <button aria-expanded={!folded} onclick={() => (fleet.closed[g.key] = !folded)}>
                         {#if folded}<ChevronRight size={16} strokeWidth={1.5} />{:else}<ChevronDown size={16} strokeWidth={1.5} />{/if}
-                        <span class="name">{g.site || 'No site'}</span>
+                        <span class="name">{g.group || g.site || 'No site'}</span>
                         <span class="sub">
-                          {g.list.length === 1 ? '1 device' : `${g.list.length} devices`}{#if bad}, <span class="warn">{bad === 1 ? '1 needs' : `${bad} need`} attention</span>{/if}
+                          {g.all.length === 1 ? '1 device' : `${g.all.length} devices`}{#if bad}, <span class="warn">{bad === 1 ? '1 needs' : `${bad} need`} attention</span>{/if}
                         </span>
                       </button>
                     </td>
@@ -338,7 +379,16 @@
                           </div>
                         </div>
                       </td>
-                      {#if withSite}<td>{d.site || '—'}</td>{/if}
+                      {#if withSite}<td>{d.site || '—'}{#if d.group}<p class="sub">{d.group}</p>{/if}</td>{/if}
+                      {#each extra as f (f.id)}
+                        {@const v = d.fields?.[f.id]}
+                        {#if v && f.type === 'link'}
+                          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+                          <td class="own" title={v} onclick={(e) => e.stopPropagation()}><a href={v} target="_blank" rel="noreferrer noopener">{show(f, v)}</a></td>
+                        {:else}
+                          <td class="own" class:num={f.type === 'number'} title={v}>{show(f, v) || '—'}</td>
+                        {/if}
+                      {/each}
                       <td>{s.facts?.model ?? '—'}</td>
                       <td class="mono-cell">{s.facts?.firmware ?? '—'}</td>
                       <td class="num">{s.health?.uptimeSec ? duration(s.health.uptimeSec) : '—'}</td>
@@ -365,15 +415,13 @@
 </div>
 
 {#if dialog === 'add'}
-  <DeviceForm {drivers} {preset} {sites} {tags} onSaved={added} onClose={() => closeDialog('add')} />
-{:else if dialog === 'find'}
-  <FindDevices onAdd={addFound} onClose={() => closeDialog('find')} />
+  <DeviceForm {drivers} {devices} onSaved={added} onClose={() => closeDialog('add')} />
 {:else if dialog === 'import'}
   <ImportDialog {drivers} onDone={reload} onClose={() => closeDialog('import')} />
 {:else if dialog === 'job'}
   <JobForm {devices} {drivers} chosen={chosen.map((d) => d.id)} onClose={() => closeDialog('job')} />
 {:else if dialog === 'labels'}
-  <LabelDialog devices={chosen} {sites} {tags} onSaved={relabelled} onClose={() => closeDialog('labels')} />
+  <LabelDialog devices={chosen} all={devices} onSaved={relabelled} onClose={() => closeDialog('labels')} />
 {/if}
 
 <style>
@@ -412,6 +460,10 @@
     color: var(--text-2);
   }
   .warn {
+    color: var(--warning);
+  }
+  .new {
+    font: 400 12px var(--mono);
     color: var(--warning);
   }
   .fault,
@@ -462,6 +514,15 @@
   .data .group td {
     height: 48px;
     padding: 0 12px;
+  }
+  .data .inner td {
+    height: 40px;
+    padding-left: 36px;
+  }
+  .own {
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .group button {
     all: unset;

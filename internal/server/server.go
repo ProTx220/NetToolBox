@@ -19,6 +19,8 @@ import (
 	"nettoolbox/internal/bulk"
 	"nettoolbox/internal/configs"
 	"nettoolbox/internal/exposure"
+	"nettoolbox/internal/https"
+	"nettoolbox/internal/inbox"
 	"nettoolbox/internal/inventory"
 	"nettoolbox/internal/monitor"
 	"nettoolbox/internal/policy"
@@ -27,7 +29,9 @@ import (
 	"nettoolbox/internal/speedtest"
 	"nettoolbox/internal/syslog"
 	"nettoolbox/internal/templates"
+	"nettoolbox/internal/tiles"
 	"nettoolbox/internal/topology"
+	"nettoolbox/internal/trends"
 	"nettoolbox/internal/updates"
 	"nettoolbox/internal/users"
 	"nettoolbox/internal/vulns"
@@ -58,6 +62,7 @@ type Options struct {
 	Backups   *backups.Service
 	Bulk      *bulk.Service
 	Topology  *topology.Service
+	Tiles     *tiles.Service
 	Templates *templates.Service
 	Updates   *updates.Service
 	Vulns     *vulns.Service
@@ -65,8 +70,11 @@ type Options struct {
 	Policy    *policy.Keeper
 	Syslog    *syslog.Service
 	Reports   *reports.Service
+	Trends    *trends.Service
+	Inbox     *inbox.Service
 	Audit     *audit.Log
 	Users     *users.Service // nil on the desktop
+	TLS       *https.Keeper  // nil: plain HTTP
 	// TrustProxy: a reverse proxy in front says who asks (X-Forwarded-For).
 	TrustProxy bool
 	// Desktop: a second start asks the running app to come to the front, with this token.
@@ -105,7 +113,6 @@ func (s *Server) routes() *routes {
 	mux.Handle("GET /api/v1/devices", s.authed(http.HandlerFunc(s.handleListDevices)))
 	mux.Handle("POST /api/v1/devices", s.authed(http.HandlerFunc(s.handleCreateDevice)))
 	mux.Handle("POST /api/v1/devices/test", s.authed(http.HandlerFunc(s.handleTestDevice)))
-	mux.Handle("GET /api/v1/discovery", s.authed(http.HandlerFunc(s.handleDiscovery)))
 	mux.Handle("GET /api/v1/devices/{id}", s.authed(http.HandlerFunc(s.handleGetDevice)))
 	mux.Handle("PUT /api/v1/devices/{id}", s.authed(http.HandlerFunc(s.handleUpdateDevice)))
 	mux.Handle("DELETE /api/v1/devices/{id}", s.authed(http.HandlerFunc(s.handleDeleteDevice)))
@@ -124,11 +131,13 @@ func (s *Server) routes() *routes {
 	s.registerConfigs(mux)
 	s.registerDiagnostics(mux)
 	s.registerFleet(mux)
+	s.registerInbox(mux)
 	s.registerManaged(mux)
 	s.registerAlerts(mux)
 	s.registerBackups(mux)
 	s.registerBulk(mux)
 	s.registerTopology(mux)
+	s.registerPlaces(mux)
 	s.registerTemplates(mux)
 	s.registerUpdates(mux)
 	s.registerVulns(mux)
@@ -136,6 +145,7 @@ func (s *Server) routes() *routes {
 	s.registerPolicy(mux)
 	s.registerLogs(mux)
 	s.registerReports(mux)
+	s.registerTrends(mux)
 	s.registerAccess(mux)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "No such API endpoint")
@@ -155,10 +165,12 @@ type info struct {
 	Arch      string     `json:"arch"`
 	GoVersion string     `json:"goVersion"`
 	StartedAt time.Time  `json:"startedAt"`
+	// The certificate, when the server speaks TLS itself
+	Certificate *https.Info `json:"certificate,omitempty"`
 }
 
 func (s *Server) handleInfo(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, info{
+	i := info{
 		User:      s.person(r),
 		Name:      "NetToolBox",
 		Version:   s.opt.Version,
@@ -167,7 +179,12 @@ func (s *Server) handleInfo(w http.ResponseWriter, r *http.Request) {
 		Arch:      runtime.GOARCH,
 		GoVersion: runtime.Version(),
 		StartedAt: s.started,
-	})
+	}
+	if s.opt.TLS != nil {
+		c := s.opt.TLS.Info()
+		i.Certificate = &c
+	}
+	writeJSON(w, http.StatusOK, i)
 }
 
 func (s *Server) handleQuit(w http.ResponseWriter, r *http.Request) {
@@ -192,7 +209,8 @@ func (s *Server) handleShow(w http.ResponseWriter, r *http.Request) {
 // Live channel, one per open UI.
 //
 //	server -> UI: {"type":"tick", ...} every second; {"type":"device", "deviceId", "snapshot"} after each
-//	              poll; {"type":"removed", "deviceId"}; {"type":"alert", "deviceId", "alert"}: new, changed or over
+//	              poll; {"type":"removed", "deviceId"}; {"type":"alert", "deviceId", "alert"}: new, changed or over;
+//	              {"type":"open", "path"}: desktop app, a notification was clicked
 //	UI -> server: {"type":"watch", "id"} / {"type":"unwatch", "id"}: poll that device fast while it is open
 func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 	c, err := websocket.Accept(w, r, nil) // same-origin only (the default)

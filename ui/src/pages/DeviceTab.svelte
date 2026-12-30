@@ -27,6 +27,7 @@
   import LogView from '../lib/activity/LogView.svelte'
   import MessagesView from '../lib/activity/MessagesView.svelte'
   import NeighborsView from '../lib/activity/NeighborsView.svelte'
+  import { own, show } from '../lib/fleet/own.svelte'
   import PortPower from '../lib/controller/PortPower.svelte'
   import ManagedView from '../lib/controller/ManagedView.svelte'
   import MaintenanceView from '../lib/maintenance/MaintenanceView.svelte'
@@ -35,6 +36,7 @@
   import ConfigView from '../lib/configs/ConfigView.svelte'
   import ToolsView from '../lib/tools/ToolsView.svelte'
   import UsageView from '../lib/usage/UsageView.svelte'
+  import HistoryView from '../lib/trends/HistoryView.svelte'
   import PackagesView from '../lib/packages/PackagesView.svelte'
   import TerminalView from '../lib/terminal/TerminalView.svelte'
   import { live } from '../lib/live.svelte'
@@ -342,8 +344,16 @@
           <div class:long={v.length > 40}><dt>{k}</dt><dd>{v}</dd></div>
         {/each}
         {#if device.site}<div><dt>Site</dt><dd>{device.site}</dd></div>{/if}
+        {#if device.group}<div><dt>Group</dt><dd>{device.group}</dd></div>{/if}
         {#if device.tags?.length}<div><dt>Tags</dt><dd>{device.tags.join(', ')}</dd></div>{/if}
         {#if device.note}<div><dt>Note</dt><dd title={device.note}>{device.note}</dd></div>{/if}
+        {#each own.list.filter((f) => device.fields?.[f.id]) as f (f.id)}
+          {@const v = device.fields![f.id]}
+          <div class:long={v.length > 40}>
+            <dt>{f.name}</dt>
+            <dd title={v}>{#if f.type === 'link'}<a href={v} target="_blank" rel="noreferrer noopener">{show(f, v)}</a>{:else}{show(f, v)}{/if}</dd>
+          </div>
+        {/each}
         <div><dt>Added</dt><dd>{dateTime(device.createdAt)}</dd></div>
       </dl>
     </div>
@@ -427,6 +437,8 @@
 {:else if tab === 'log'}
   <!-- The controller keeps the log of its devices: it can be read, and tells most, while one of them is away -->
   <LogView deviceId={id} online={online || (!!device.parent && snap?.state === 'offline')} name={device.name} />
+{:else if tab === 'history'}
+  <HistoryView deviceId={id} name={device.name} />
 {:else if tab === 'usage'}
   <UsageView deviceId={id} {online} name={device.name} />
 {:else if tab === 'tools'}
@@ -438,7 +450,7 @@
 {:else if tab === 'maintenance'}
   <MaintenanceView deviceId={id} {caps} {online} {restoreNote} name={device.name} />
 {:else if tab === 'snapshots'}
-  <SnapshotsView deviceId={id} {online} name={device.name} />
+  <SnapshotsView deviceId={id} canUndo={caps.includes('undo')} {online} name={device.name} />
 {:else if tab === 'config'}
   <ConfigView deviceId={id} {online} name={device.name} />
 {:else if tab === 'settings'}
@@ -446,6 +458,7 @@
     version={facts?.firmware ?? ''}
     deviceId={id}
     menu={rest}
+    canUndo={caps.includes('undo')}
     onNavigate={(m) => router.go(`/devices/${id}/settings/${m.map(encodeURIComponent).join('/')}`)}
   />
 {:else if tab === 'mobile'}

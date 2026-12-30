@@ -1,19 +1,21 @@
 <script lang="ts">
-  import type { Device, Info } from '../lib/api'
-  import { clock, dateTime, duration, osName } from '../lib/format'
+  import { api, type Device, type Info } from '../lib/api'
+  import { clock, date, dateTime, duration, osName } from '../lib/format'
   import Led from '../lib/Led.svelte'
+  import Fields from '../lib/fleet/Fields.svelte'
   import LiveChart from '../lib/LiveChart.svelte'
   import { live } from '../lib/live.svelte'
   import { me } from '../lib/me.svelte'
   import Account from '../lib/people/Account.svelte'
   import Activity from '../lib/people/Activity.svelte'
+  import Keys from '../lib/people/Keys.svelte'
   import Users from '../lib/people/Users.svelte'
   import { link } from '../lib/router.svelte'
 
   let {
     tab,
     info,
-    devices,
+    devices = $bindable(),
     refresh,
     signOut,
   }: { tab: string; info: Info; devices: Device[]; refresh: () => Promise<void>; signOut: () => void } = $props()
@@ -22,13 +24,22 @@
     { key: 'status', label: 'Status', href: '/system' },
     ...(info.user.local ? [] : [{ key: 'account', label: 'Account', href: '/system/account' }]),
     ...(info.user.local || !me.can('admin') ? [] : [{ key: 'users', label: 'Users', href: '/system/users' }]),
+    ...(info.user.local || !me.can('admin') ? [] : [{ key: 'keys', label: 'API keys', href: '/system/keys' }]),
+    ...(me.can('admin') ? [{ key: 'fields', label: 'Device fields', href: '/system/fields' }] : []),
     ...(me.can('admin') ? [{ key: 'activity', label: 'Activity', href: '/system/activity' }] : []),
   ])
   const current = $derived(tabs.some((t) => t.key === tab) ? tab : 'status')
 
+  async function reload() {
+    devices = await api.devices()
+  }
+
   const linkText = $derived({ connecting: 'Connecting', live: 'Live', down: 'Reconnecting' }[live.link])
   const linkLed = $derived(live.link === 'live' ? 'on' : live.link === 'down' ? 'fault' : 'warn')
   const tick = $derived(live.tick)
+  const safe = location.protocol === 'https:'
+  const cert = $derived(info.certificate)
+  const daysLeft = $derived(cert ? Math.floor((Date.parse(cert.until) - Date.now()) / 86400_000) : 0)
 </script>
 
 <div class="page">
@@ -54,6 +65,10 @@
     <Account onSignOut={signOut} reload={refresh} />
   {:else if current === 'users'}
     <Users {devices} reload={refresh} />
+  {:else if current === 'keys'}
+    <Keys {devices} />
+  {:else if current === 'fields'}
+    <Fields {reload} />
   {:else if current === 'activity'}
     <Activity local={info.user.local} />
   {:else}
@@ -108,6 +123,43 @@
         </dl>
       </div>
     </section>
+
+    {#if info.mode === 'server'}
+      <div class="card">
+        <div class="card-head">
+          <h2>Encryption</h2>
+          <p>Between this browser and the server</p>
+        </div>
+        <dl class="facts">
+          <div>
+            <dt>Connection</dt>
+            <dd class="with-led"><Led state={safe ? 'on' : 'warn'} />{safe ? 'HTTPS' : 'Not encrypted'}</dd>
+          </div>
+          {#if cert}
+            <div><dt>Certificate</dt><dd>{cert.own ? 'Made by this server' : 'From files'}</dd></div>
+            <div>
+              <dt>Valid until</dt>
+              <dd class="with-led">
+                {#if daysLeft < 14}<Led state={daysLeft < 0 ? 'fault' : 'warn'} />{/if}{date(cert.until)}{daysLeft < 0 ? ', expired' : ''}
+              </dd>
+            </div>
+            <div><dt>Good for</dt><dd title={cert.names.join(', ')}>{cert.names.join(', ')}</dd></div>
+            <div class="long"><dt>SHA-256</dt><dd class="mono">{cert.fingerprint}</dd></div>
+          {:else if safe}
+            <div><dt>Certificate</dt><dd>Of the proxy in front</dd></div>
+          {/if}
+        </dl>
+        {#if !safe}
+          <p class="muted hint">
+            Passwords and keys can be read on the way. Start the server with <span class="mono">NTB_TLS=1</span>, or put a proxy with TLS in front.
+          </p>
+        {:else if cert?.own}
+          <p class="muted hint">
+            Browsers warn about this certificate until they are told to trust it. The first time, compare the SHA-256 with the one in the log of the server.
+          </p>
+        {/if}
+      </div>
+    {/if}
   {/if}
 </div>
 
@@ -117,8 +169,10 @@
     gap: 4px;
     border-bottom: 1px solid var(--border);
     margin-top: -8px;
+    overflow-x: auto;
   }
   .tabs a {
+    white-space: nowrap;
     padding: 8px 12px 12px;
     color: var(--text-2);
     text-decoration: none;
@@ -149,6 +203,9 @@
     display: grid;
     place-items: center;
   }
+  .hint {
+    margin-top: 12px;
+  }
   .with-led {
     display: flex;
     align-items: center;
@@ -156,7 +213,7 @@
   }
   @media (max-width: 1100px) {
     .split {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

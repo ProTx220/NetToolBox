@@ -9,13 +9,15 @@
   import { ChevronRight, Search } from '@lucide/svelte'
   import { api, type CfgNode, type CfgPage } from '../api'
   import Section from './Section.svelte'
+  import { undo } from './undo.svelte'
 
   let {
     deviceId,
     version,
     menu,
+    canUndo = false,
     onNavigate,
-  }: { deviceId: string; version: string; menu: string[]; onNavigate: (menu: string[]) => void } = $props()
+  }: { deviceId: string; version: string; menu: string[]; canUndo?: boolean; onNavigate: (menu: string[]) => void } = $props()
 
   let tree = $state<CfgTree | null>(null)
   let treeError = $state('')
@@ -181,6 +183,19 @@
         <p class="crumbs">{page.path.slice(0, -1).join(' · ')}</p>
         <h2>{page.title}</h2>
       </header>
+      {#if canUndo}
+        <label class="undo">
+          <input type="checkbox" checked={!undo.off[deviceId]} onchange={(e) => (undo.off[deviceId] = !e.currentTarget.checked)} />
+          <span>
+            Undo a change that cuts the device off
+            <small>
+              {#if undo.off[deviceId]}Off: after a mistake in an address, a VLAN or the firewall somebody has to go to the device.
+              {:else}If it cannot be reached after a change, it goes back to its former settings in 3 minutes and restarts. Untick this to
+                change the address it is reached at.{/if}
+            </small>
+          </span>
+        </label>
+      {/if}
       {#each page.sections as s (s.path)}
         <Section {deviceId} section={s} />
       {:else}
@@ -210,6 +225,25 @@
   /* In a floating window: as tall as the window, less its title bar and padding. */
   :global(.win-body) .menu {
     max-height: calc(var(--win-h) - 74px);
+  }
+  .undo {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    max-width: 72ch;
+  }
+  .undo input {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 2px 0 0;
+    accent-color: var(--accent);
+  }
+  .undo small {
+    display: block;
+    color: var(--text-3);
+    font-size: 12px;
+    line-height: 16px;
   }
   .search {
     display: flex;

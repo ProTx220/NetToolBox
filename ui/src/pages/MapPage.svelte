@@ -5,13 +5,15 @@
   import { api, type Device, type DevicePreset, type DriverInfo, type MapLink, type MapNode, type MapPoint, type NetworkMap } from '../lib/api'
   import Confirm from '../lib/Confirm.svelte'
   import DeviceForm from '../lib/DeviceForm.svelte'
-  import { compare, sitesOf, tagsOf } from '../lib/fleet/fleet.svelte'
+  import { compare, sitesOf } from '../lib/fleet/fleet.svelte'
   import { stateLed, stateText } from '../lib/format'
   import Led from '../lib/Led.svelte'
   import { live } from '../lib/live.svelte'
-  import Canvas, { type Mood, type Pick } from '../lib/map/Canvas.svelte'
+  import Canvas, { type Pick } from '../lib/map/Canvas.svelte'
   import { arrange, neighbors, parts, settle } from '../lib/map/layout'
   import LinkForm from '../lib/map/LinkForm.svelte'
+  import MapTabs from '../lib/map/MapTabs.svelte'
+  import { moodOf } from '../lib/map/mood'
   import Panel from '../lib/map/Panel.svelte'
   import { me } from '../lib/me.svelte'
 
@@ -129,19 +131,6 @@
   }
 
   const stateOf = (n: MapNode) => live.snapshots[n.id]?.state
-  const away = (id: string) => nodeMap.get(id)?.kind === 'device' && live.snapshots[id]?.state === 'offline'
-  function mood(l: MapLink): Mood {
-    if (away(l.a) || away(l.b)) return 'down'
-    if (l.old) return 'old'
-    for (const [id, p] of [
-      [l.a, l.portA],
-      [l.b, l.portB],
-    ]) {
-      const i = p && live.snapshots[id!]?.interfaces?.find((x) => x.id === p || x.name === p)
-      if (i && i.speedMbps && Math.max(i.rxBps ?? 0, i.txBps ?? 0) > i.speedMbps * 0.8e6) return 'busy'
-    }
-    return 'ok'
-  }
   const sub = (n: MapNode) =>
     n.kind === 'device' ? (live.snapshots[n.id]?.facts?.address ?? byId.get(n.id)?.host ?? '') : n.address || n.board || n.platform || n.mac || ''
 
@@ -203,6 +192,7 @@
       {/if}
     </div>{/if}
   </header>
+  <MapTabs tab="" />
 
   <div class="toolbar">
     <input class="grow" bind:value={q} onkeydown={jump} placeholder="Name, address or model" aria-label="Find on the map" />
@@ -236,7 +226,7 @@
           {found}
           {stateOf}
           {sub}
-          {mood}
+          mood={moodOf}
           onMove={(id, p) => (moved = { ...moved, [id]: p })}
         />
         <Panel
@@ -353,7 +343,7 @@
   />
 {/if}
 {#if adding}
-  <DeviceForm {drivers} preset={adding} {sites} tags={tagsOf(devices)} onSaved={added} onClose={() => (adding = null)} />
+  <DeviceForm {drivers} preset={adding} {devices} onSaved={added} onClose={() => (adding = null)} />
 {/if}
 
 <style>
@@ -364,7 +354,7 @@
   }
   .stage {
     position: relative;
-    flex: 1 0 clamp(420px, calc(100vh - 300px), 1200px);
+    flex: 1 0 clamp(420px, calc(100vh - 350px), 1200px);
     border: 1px solid var(--border);
     border-radius: var(--r-card);
     background: var(--bg-deep);

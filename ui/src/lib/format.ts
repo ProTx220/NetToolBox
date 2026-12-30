@@ -23,6 +23,9 @@ export function dateTime(iso: string): string {
   })
 }
 
+// "29 Jan 2027"
+export const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+
 // "12 s ago", "4 min ago"
 export function ago(iso: string, now = Date.now()): string {
   const s = Math.max(0, Math.round((now - Date.parse(iso)) / 1000))

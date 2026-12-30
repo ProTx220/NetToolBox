@@ -15,9 +15,13 @@ services:
     environment:
       TZ: ${TZ:-UTC}                    # backups run by this clock, for example Europe/Kyiv
     #   NTB_TOKEN: change-me            # access token of your own instead of a generated one
+    #   NTB_TLS: "1"                    # HTTPS with a certificate the server makes, for these names:
+    #   NTB_TLS_NAMES: ntb.lan,192.168.1.20
+    #   NTB_TLS_CERT: /certs/fullchain.pem   # or with your own; mount the folder, user 65532 has to read it
+    #   NTB_TLS_KEY: /certs/privkey.pem
     #   NTB_TRUST_PROXY: "1"            # behind a reverse proxy: take addresses from X-Forwarded-For
     # Device discovery by broadcast (MikroTik MNDP, Ubiquiti UDP 10001) needs the host network:
-    # network_mode: host
+    # network_mode: host               # networks named in Search settings are asked without it too
     # cap_add: [NET_RAW]                # ICMP ping without root
 
 volumes:

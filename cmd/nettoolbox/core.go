@@ -17,6 +17,7 @@ import (
 	"nettoolbox/internal/bulk"
 	"nettoolbox/internal/configs"
 	"nettoolbox/internal/exposure"
+	"nettoolbox/internal/inbox"
 	"nettoolbox/internal/inventory"
 	"nettoolbox/internal/monitor"
 	"nettoolbox/internal/policy"
@@ -27,7 +28,9 @@ import (
 	"nettoolbox/internal/syslog"
 	"nettoolbox/internal/templates"
 	"nettoolbox/internal/terminal"
+	"nettoolbox/internal/tiles"
 	"nettoolbox/internal/topology"
+	"nettoolbox/internal/trends"
 	"nettoolbox/internal/updates"
 	"nettoolbox/internal/vulns"
 )
@@ -42,6 +45,7 @@ type core struct {
 	backs *backups.Service
 	jobs  *bulk.Service
 	topo  *topology.Service
+	land  *tiles.Service
 	tmpl  *templates.Service
 	upd   *updates.Service
 	weak  *vulns.Service
@@ -49,6 +53,8 @@ type core struct {
 	rules *policy.Keeper
 	logs  *syslog.Service
 	reps  *reports.Service
+	trend *trends.Service
+	inbox *inbox.Service
 	box   *secrets.Box
 }
 
@@ -73,7 +79,7 @@ func openCore(dataDir string, protect bool) (*core, error) {
 	if err != nil {
 		return nil, err
 	}
-	c := &core{box: box, store: store, mon: mon, snaps: snapshots.New(dataDir, box, mon), cfgs: configs.New(dataDir, box), speed: speed, warn: warn}
+	c := &core{box: box, store: store, mon: mon, trend: trends.New(dataDir, store, mon), snaps: snapshots.New(dataDir, box, mon), cfgs: configs.New(dataDir, box), speed: speed, warn: warn}
 	c.backs, err = backups.New(dataDir, backups.Deps{Box: box, Store: store, Monitor: mon, Configs: c.cfgs, Snaps: c.snaps, Alerts: warn})
 	if err != nil {
 		return nil, err
@@ -82,6 +88,12 @@ func openCore(dataDir string, protect bool) (*core, error) {
 		return nil, err
 	}
 	if c.topo, err = topology.New(dataDir, store, mon); err != nil {
+		return nil, err
+	}
+	if c.land, err = tiles.New(dataDir, box, version); err != nil {
+		return nil, err
+	}
+	if c.inbox, err = inbox.New(dataDir, inbox.Deps{Store: store, Map: c.topo, Alerts: warn}); err != nil {
 		return nil, err
 	}
 	if c.upd, err = updates.New(dataDir, updates.Deps{Store: store, Monitor: mon}); err != nil {
@@ -124,6 +136,11 @@ func (c *core) start() (stop func()) {
 		defer close(reps)
 		c.reps.Run(ctx)
 	}()
+	trend := make(chan struct{})
+	go func() {
+		defer close(trend)
+		c.trend.Run(ctx)
+	}()
 	go c.mon.Run(ctx)
 	backs := make(chan struct{})
 	go func() {
@@ -139,6 +156,11 @@ func (c *core) start() (stop func()) {
 	go func() {
 		defer close(topo)
 		c.topo.Run(ctx)
+	}()
+	found := make(chan struct{})
+	go func() {
+		defer close(found)
+		c.inbox.Run(ctx)
 	}()
 	tmpl := make(chan struct{})
 	go func() {
@@ -167,12 +189,14 @@ func (c *core) start() (stop func()) {
 	}()
 	return func() {
 		cancel()
+		<-trend
 		<-reps
 		<-logs
 		<-open
 		<-weak
 		<-upd
 		<-tmpl
+		<-found
 		<-topo
 		<-jobs
 		<-backs

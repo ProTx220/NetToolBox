@@ -7,7 +7,7 @@
   import Progress from '../maintenance/Progress.svelte'
   import Changes from './Changes.svelte'
 
-  let { deviceId, online, name }: { deviceId: string; online: boolean; name: string } = $props()
+  let { deviceId, online, name, canUndo = false }: { deviceId: string; online: boolean; name: string; canUndo?: boolean } = $props()
 
   const NOW = 'now'
   const POLL_MS = 600
@@ -106,6 +106,10 @@
       failures = r.failures
       notice = r.done ? `Put back: the device accepted ${r.done} ${r.done === 1 ? 'request' : 'requests'}.` : ''
       if (r.notDone) notice += ` ${r.notDone} not sent, because the device stopped answering.`
+      if (r.undone) {
+        notice = ''
+        error = r.undone
+      }
       if (j.error) error = `The device could not be read again: ${j.error}`
     }
     try {
@@ -336,7 +340,8 @@
               diff={d}
               now={against === NOW ? now : null}
               online={online && !busy}
-              onRestore={(chosen) => start(() => api.snapshotRestore(deviceId, d.from.id, d.to.id, chosen))}
+              {canUndo}
+              onRestore={(chosen, noUndo) => start(() => api.snapshotRestore(deviceId, d.from.id, d.to.id, chosen, noUndo))}
             />
           {/key}
         {:else if comparing}

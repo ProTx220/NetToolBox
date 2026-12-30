@@ -46,6 +46,7 @@ func TestSettingsTree(t *testing.T) {
 		want := "Interfaces/VLAN IP/Addresses IP/DNS IP/DHCP server IP/Firewall/Filter rules IP/Services System/Identity System/Clock System/NTP client System/Users System/SNMP"
 		if v6 { // the same as with the leases
 			want = strings.Replace(want, "IP/DNS ", "IP/Routes IP/DNS ", 1)
+			want = strings.Replace(want, "System/SNMP", "System/Scheduler System/SNMP", 1)
 		}
 		if got != want {
 			t.Errorf("v6=%v pages %q", v6, got)

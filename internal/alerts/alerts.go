@@ -1,5 +1,5 @@
 // Package alerts turns what the monitor sees into alerts: a trouble with a beginning and an end, kept in
-// a journal and told through channels (Telegram, e-mail, webhook, ntfy).
+// a journal and told through channels (this computer, Telegram, e-mail, webhook, ntfy).
 //
 // The monitor says what is wrong right now (model.Issue). An alert is raised when that lasts as long as
 // its rule says, and is over when the trouble has stayed away for a minute, so a link that flaps gives
@@ -73,11 +73,12 @@ const (
 	KindExposed    = "exposed" // a trouble: anybody on the internet can reach a service that is not safe there
 	KindPort       = "port"    // a trouble: a port to another device went down, as the device said in a trap
 	KindLog        = "log"     // an event: the device sent a message with a text somebody waits for
+	KindFound      = "found"   // an event: a device that is not in the list was found on the network
 )
 
 // An event has no length: it is over as it happens.
 func isEvent(kind string) bool {
-	return kind == kindRestart || kind == KindChange || kind == KindJob || kind == KindLog
+	return kind == kindRestart || kind == KindChange || kind == KindJob || kind == KindLog || kind == KindFound
 }
 
 func DefaultRules() []Rule {
@@ -92,6 +93,7 @@ func DefaultRules() []Rule {
 		{Kind: KindDrift, On: true},
 		{Kind: KindJob, On: true},
 		{Kind: KindLog, On: true},
+		{Kind: KindFound, On: true},
 		{Kind: KindPort, On: true},
 		{Kind: KindVulnerable, On: true, Limit: model.F(9)},
 		{Kind: KindExposed, On: true},
@@ -154,6 +156,8 @@ type Service struct {
 	expected map[string]time.Time // devices we restart ourselves, until when
 	busy     map[string]bool      // channels with a message on its way
 	health   map[string]Health
+	popup    func(title, text, path string) error // shows it on this computer; nil: not the desktop app
+	desktop  bool                                 // its channel was made once, and may have been removed since
 }
 
 func New(dataDir string, box *secrets.Box, store *inventory.Store, mon *monitor.Manager) (*Service, error) {
@@ -164,6 +168,7 @@ func New(dataDir string, box *secrets.Box, store *inventory.Store, mon *monitor.
 		Rules    []Rule    `json:"rules"`
 		Channels []Channel `json:"channels"`
 		Mutes    []Mute    `json:"mutes"`
+		Desktop  bool      `json:"desktop"`
 	}
 	if err := readFile(s.confPath(), &conf); err != nil {
 		return nil, err
@@ -176,7 +181,7 @@ func New(dataDir string, box *secrets.Box, store *inventory.Store, mon *monitor.
 			}
 		}
 	}
-	s.channels, s.mutes = conf.Channels, conf.Mutes
+	s.channels, s.mutes, s.desktop = conf.Channels, conf.Mutes, conf.Desktop
 	var journal struct {
 		Alerts []*Alert    `json:"alerts"`
 		Outbox []*delivery `json:"outbox"`
@@ -224,7 +229,7 @@ func writeFile(path string, v any) error {
 }
 
 func (s *Service) saveConf() error {
-	return writeFile(s.confPath(), map[string]any{"rules": s.rules, "channels": s.channels, "mutes": s.mutes})
+	return writeFile(s.confPath(), map[string]any{"rules": s.rules, "channels": s.channels, "mutes": s.mutes, "desktop": s.desktop})
 }
 
 // Flush writes the journal and the outbox when they changed.

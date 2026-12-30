@@ -124,6 +124,7 @@ type restoreBody struct {
 	From    string `json:"from"`
 	Now     string `json:"now"`
 	Changes []int  `json:"changes"`
+	NoUndo  bool   `json:"noUndo"` // as in settingsWrite
 }
 
 func (s *Server) handleSnapshotPlan(w http.ResponseWriter, r *http.Request, d inventory.Device) {
@@ -142,7 +143,7 @@ func (s *Server) handleSnapshotPlan(w http.ResponseWriter, r *http.Request, d in
 func (s *Server) handleSnapshotRestore(w http.ResponseWriter, r *http.Request, d inventory.Device) {
 	var b restoreBody
 	if readJSON(w, r, &b) {
-		started(w, s.opt.Snaps.Restore(d.ID, labelOf(d), b.From, b.Now, b.Changes))
+		started(w, s.opt.Snaps.Restore(d.ID, labelOf(d), b.From, b.Now, b.Changes, !b.NoUndo))
 	}
 }
 

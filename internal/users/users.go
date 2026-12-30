@@ -85,6 +85,7 @@ type Service struct {
 	mu       sync.Mutex
 	accounts []*account
 	sessions []*session
+	keys     []*apiKey
 	starting map[string]string // user -> secret of a second factor not confirmed yet
 	tries    map[string]*try
 }
@@ -92,6 +93,7 @@ type Service struct {
 type file struct {
 	Users    []*account `json:"users"`
 	Sessions []*session `json:"sessions"`
+	Keys     []*apiKey  `json:"keys,omitempty"`
 }
 
 func Open(dataDir string, box *secrets.Box) (*Service, error) {
@@ -107,15 +109,18 @@ func Open(dataDir string, box *secrets.Box) (*Service, error) {
 	if err != nil { // starting without accounts would let anyone with the access token become administrator
 		return nil, fmt.Errorf("users.json: %w", err)
 	}
-	s.accounts, s.sessions = f.Users, f.Sessions
+	s.accounts, s.sessions, s.keys = f.Users, f.Sessions, f.Keys
 	for _, x := range s.sessions {
 		x.done = make(chan struct{})
+	}
+	for _, k := range s.keys {
+		s.start(k)
 	}
 	return s, nil
 }
 
 func (s *Service) save() error {
-	b, err := json.MarshalIndent(file{s.accounts, s.sessions}, "", " ")
+	b, err := json.MarshalIndent(file{s.accounts, s.sessions, s.keys}, "", " ")
 	if err != nil {
 		return err
 	}

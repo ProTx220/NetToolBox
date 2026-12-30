@@ -18,6 +18,7 @@ import (
 //	GET    /api/v1/logs/state             syslog.State: who has sent something
 //	GET    /api/v1/logs/receiver          syslog.Receiver; PUT syslog.Settings
 //	GET    /api/v1/logs/watches           the texts that raise an alert; POST adds or (with an id) changes one
+//	POST   /api/v1/logs/watches/try       syslog.Trial: what one would have done with the messages that are kept
 //	DELETE /api/v1/logs/watches/{watch}
 func (s *Server) registerLogs(mux *routes) {
 	x := s.opt.Syslog
@@ -95,6 +96,18 @@ func (s *Server) registerLogs(mux *routes) {
 			return
 		}
 		note(r, cmp.Or(out.Name, out.ID))
+		writeJSON(w, http.StatusOK, out)
+	})
+	h("POST "+base+"/watches/try", func(w http.ResponseWriter, r *http.Request) {
+		var in syslog.Watch
+		if !readJSON(w, r, &in) {
+			return
+		}
+		out, err := x.Try(in)
+		if err != nil {
+			fail(w, err)
+			return
+		}
 		writeJSON(w, http.StatusOK, out)
 	})
 	h("DELETE "+base+"/watches/{watch}", func(w http.ResponseWriter, r *http.Request) {

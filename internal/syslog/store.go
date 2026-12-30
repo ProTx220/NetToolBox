@@ -297,6 +297,7 @@ type Query struct {
 	Until  time.Time
 	Cursor string // Next of the answer before
 	Limit  int
+	match  func(row) bool // nil: all
 }
 
 type Page struct {
@@ -380,7 +381,7 @@ func (f *files) search(q Query) (Page, error) {
 			if l.at < since {
 				return out, nil
 			}
-			if text != "" && !strings.Contains(strings.ToLower(l.app+" "+l.text), text) {
+			if text != "" && !strings.Contains(haystack(l.app, l.text), text) || q.match != nil && !q.match(l) {
 				continue
 			}
 			out.Entries = append(out.Entries, Entry{ID: fmt.Sprintf("%d-%d", p.start, len(b)), Time: time.UnixMilli(l.at).UTC(),

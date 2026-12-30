@@ -4,7 +4,6 @@
   import { api, errorText, type Device, type DriverInfo, type Snapshot } from '../lib/api'
   import Confirm from '../lib/Confirm.svelte'
   import DeviceForm from '../lib/DeviceForm.svelte'
-  import { sitesOf, tagsOf } from '../lib/fleet/fleet.svelte'
   import { ago, lasting, stateLed, stateText } from '../lib/format'
   import Led from '../lib/Led.svelte'
   import { closeTerminal } from '../lib/terminal/terminal.svelte'
@@ -50,6 +49,7 @@
     { key: 'overview', label: 'Overview' },
     { key: 'managed', label: 'Devices' },
     { key: 'interfaces', label: 'Interfaces' },
+    { key: 'history', label: 'History' },
     { key: 'mobile', label: 'Mobile' },
     { key: 'usage', label: 'Data usage' },
     { key: 'clients', label: 'Clients' },
@@ -65,12 +65,13 @@
     { key: 'maintenance', label: 'Maintenance' },
   ]
   // Settings, configurations, messages and what a terminal shows hold passwords: they are for operators.
-  const FOR_ALL = ['overview', 'managed', 'interfaces', 'mobile', 'usage', 'clients', 'neighbors', 'log']
+  const FOR_ALL = ['overview', 'managed', 'interfaces', 'history', 'mobile', 'usage', 'clients', 'neighbors', 'log']
   const tabs = $derived(
     PAGES.filter((t) => {
       if (!FOR_ALL.includes(t.key) && !me.can('operator')) return false
       if (t.key === 'maintenance') return caps.includes('backup') || caps.includes('firmware')
       if (t.key === 'usage') return caps.includes('usage') && modems.length > 0 // only mobile data is counted
+      if (t.key === 'history') return true // kept here, whatever the device can do
       if (t.key === 'config') return caps.includes('export')
       if (t.key === 'tools') return caps.includes('diagnostics') || caps.includes('speedtest')
       return caps.includes(t.key === 'snapshots' ? 'settings' : t.key) // snapshots are made of the settings pages
@@ -344,7 +345,7 @@
   </div>
 
   {#if editing}
-    <DeviceForm {drivers} {device} sites={sitesOf(devices)} tags={tagsOf(devices)} through={device.parent ? (parent?.name ?? 'its controller') : ''} onSaved={saved} onClose={() => (editing = false)} />
+    <DeviceForm {drivers} {device} {devices} through={device.parent ? (parent?.name ?? 'its controller') : ''} onSaved={saved} onClose={() => (editing = false)} />
   {/if}
   {#if confirm === 'reboot'}
     <Confirm

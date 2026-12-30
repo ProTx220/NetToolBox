@@ -1,25 +1,31 @@
 <script lang="ts">
-  // Site and tags for the chosen devices at once.
+  // Where the chosen devices belong and what is written about them, at once.
+  import { X } from '@lucide/svelte'
   import { onMount } from 'svelte'
   import { api, type Device } from '../api'
-  import { hasTag, tagsOf } from './fleet.svelte'
+  import FieldInput from './FieldInput.svelte'
+  import { groupsOf, hasTag, sitesOf, tagsOf } from './fleet.svelte'
+  import { common, own } from './own.svelte'
   import TagInput from './TagInput.svelte'
 
   let {
     devices,
-    sites,
-    tags,
+    all,
     onSaved,
     onClose,
-  }: { devices: Device[]; sites: string[]; tags: string[]; onSaved: (changed: Device[]) => void; onClose: () => void } = $props()
+  }: { devices: Device[]; all: Device[]; onSaved: (changed: Device[]) => void; onClose: () => void } = $props()
 
   let dialog: HTMLDialogElement
   // The chosen devices do not change while the dialog is open.
   // svelte-ignore state_referenced_locally
   const chosen = devices
-  const common = chosen.every((d) => (d.site ?? '') === (chosen[0].site ?? '')) ? (chosen[0].site ?? '') : null
-  let site = $state(common ?? '')
+  const oneSite = common(chosen, (d) => d.site)
+  const oneGroup = common(chosen, (d) => d.group)
+  let site = $state(oneSite ?? '')
   let siteTouched = $state(false)
+  let group = $state(oneGroup ?? '')
+  let groupTouched = $state(false)
+  let setting = $state<{ id: string; value: string }[]>([]) // fields that get a new value
   let add = $state<string[]>([])
   let remove = $state<Record<string, boolean>>({})
   let busy = $state(false)
@@ -28,7 +34,16 @@
   const present = tagsOf(chosen)
   const count = (t: string) => chosen.filter((d) => hasTag(d, t)).length
   const removing = $derived(present.filter((t) => remove[t]))
-  const changed = $derived(siteTouched || add.length > 0 || removing.length > 0)
+  const changed = $derived(siteTouched || groupTouched || setting.length > 0 || add.length > 0 || removing.length > 0)
+
+  // Those of the site that is written there; of any site while the devices keep theirs.
+  const groups = $derived([
+    ...new Set(groupsOf(all).filter((g) => (oneSite === undefined && !siteTouched) || g.site === site.trim()).map((g) => g.name)),
+  ])
+  const free = $derived(own.list.filter((f) => !setting.some((s) => s.id === f.id)))
+  function begin(id: string) {
+    if (id) setting.push({ id, value: common(chosen, (d) => d.fields?.[id]) ?? '' })
+  }
 
   onMount(() => dialog.showModal())
 
@@ -41,6 +56,8 @@
         await api.labelDevices({
           ids: chosen.map((d) => d.id),
           site: siteTouched ? site.trim() : undefined,
+          group: groupTouched ? group.trim() : undefined,
+          fields: Object.fromEntries(setting.map((s) => [s.id, s.value])),
           addTags: [...add],
           removeTags: removing,
         }),
@@ -56,7 +73,7 @@
 
 <dialog bind:this={dialog} onclose={onClose} aria-labelledby="label-title">
   <form onsubmit={save}>
-    <h2 id="label-title">Site and tags of {chosen.length === 1 ? chosen[0].name : `${chosen.length} devices`}</h2>
+    <h2 id="label-title">Edit {chosen.length === 1 ? chosen[0].name : `${chosen.length} devices`}</h2>
 
     <label>
       <span>Site</span>
@@ -64,14 +81,25 @@
         bind:value={site}
         oninput={() => (siteTouched = true)}
         list="label-sites"
-        placeholder={common === null && !siteTouched ? 'Different sites; type to set one' : 'No site'}
+        placeholder={oneSite === undefined && !siteTouched ? 'Different sites; type to set one' : 'No site'}
       />
-      <datalist id="label-sites">{#each sites as s (s)}<option value={s}></option>{/each}</datalist>
+      <datalist id="label-sites">{#each sitesOf(all) as s (s)}<option value={s}></option>{/each}</datalist>
+    </label>
+
+    <label>
+      <span>Group in the site</span>
+      <input
+        bind:value={group}
+        oninput={() => (groupTouched = true)}
+        list="label-groups"
+        placeholder={oneGroup === undefined && !groupTouched ? 'Different groups; type to set one' : 'No group'}
+      />
+      <datalist id="label-groups">{#each groups as g (g)}<option value={g}></option>{/each}</datalist>
     </label>
 
     <div class="field">
       <label for="label-add"><span>Add tags</span></label>
-      <TagInput id="label-add" bind:tags={add} known={tags} placeholder="Enter or a comma adds a tag" />
+      <TagInput id="label-add" bind:tags={add} known={tagsOf(all)} placeholder="Enter or a comma adds a tag" />
     </div>
 
     {#if present.length}
@@ -86,6 +114,34 @@
           {/each}
         </div>
       </fieldset>
+    {/if}
+
+    {#each setting as s, i (s.id)}
+      {@const f = own.list.find((x) => x.id === s.id)}
+      {#if f}
+        <div class="field">
+          <label for="label-{f.id}"><span>{f.name}</span></label>
+          <div class="set">
+            <FieldInput field={f} id="label-{f.id}" bind:value={setting[i].value} />
+            <button type="button" class="quiet" onclick={() => setting.splice(i, 1)} aria-label="Leave {f.name} as it is"><X size={16} strokeWidth={1.5} /></button>
+          </div>
+          {#if !s.value}<small>Left empty: the value is taken away{chosen.length > 1 ? ' from all of them' : ''}</small>{/if}
+        </div>
+      {/if}
+    {/each}
+    {#if free.length}
+      <select
+        class="more"
+        value=""
+        aria-label="Set a field"
+        onchange={(e) => {
+          begin(e.currentTarget.value)
+          e.currentTarget.value = ''
+        }}
+      >
+        <option value="">Set a field</option>
+        {#each free as f (f.id)}<option value={f.id}>{f.name}</option>{/each}
+      </select>
     {/if}
 
     {#if error}<p class="error" role="alert">{error}</p>{/if}
@@ -142,6 +198,25 @@
     gap: 4px 16px;
     max-height: 160px;
     overflow: auto;
+  }
+  .set {
+    display: flex;
+    gap: 4px;
+  }
+  .set button {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+    flex: none;
+  }
+  .more {
+    align-self: flex-start;
+    height: 36px;
+  }
+  small {
+    color: var(--text-3);
+    font-size: 12px;
+    line-height: 16px;
   }
   .check {
     flex-direction: row;

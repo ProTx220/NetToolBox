@@ -25,6 +25,25 @@ export interface Person extends User {
 
 export type UserInput = Pick<User, 'name' | 'role' | 'limited' | 'sites' | 'off'>
 
+// An API key, for a program. 'metrics' reads the measured values and nothing else.
+export type KeyRole = 'metrics' | 'viewer' | 'operator'
+
+export interface ApiKey {
+  id: string
+  name: string
+  start: string // its first characters
+  role: KeyRole
+  limited: boolean
+  sites?: string[]
+  by: string
+  created: string
+  expires?: string
+  used?: string
+  ip?: string
+}
+
+export type KeyInput = Pick<ApiKey, 'name' | 'role' | 'limited' | 'sites'> & { days: number } // 0: never expires
+
 export interface SessionView {
   id: string
   created: string
@@ -61,6 +80,14 @@ export interface Info {
   arch: string
   goVersion: string
   startedAt: string
+  certificate?: Certificate // when the server speaks TLS itself
+}
+
+export interface Certificate {
+  own: boolean // made by the server
+  names: string[]
+  until: string
+  fingerprint: string // SHA-256
 }
 
 export interface Tick {
@@ -90,29 +117,45 @@ export interface DriverInfo {
   port: number
   fields: Field[]
   restore?: string // how a backup is put back, when that cannot be done from here
+  undo?: boolean // takes a change back by itself when it has cut the device off
   controller?: boolean // a device of this type knows others, which are added from its page
 }
 
-// A MikroTik device that answered the MNDP search (as WinBox finds them).
-export interface Discovered {
-  mac?: string
-  identity?: string
+// A device seen on the network that is not in the list (package inbox on the backend).
+export interface FoundDevice {
+  id: string
+  name?: string
+  vendor?: string
+  model?: string
   version?: string
-  platform?: string
-  board?: string
-  softwareId?: string
-  interface?: string
-  ipv4?: string
-  ipv6?: string
-  uptimeSec?: number
-  from: string
-  port?: number // when it is not the usual one
+  mac?: string
+  address?: string
+  port?: number // SNMP, when it is not the usual one
   ssid?: string
-  new?: boolean // with factory settings, or not taken by a controller yet
-  vendor: string
   family?: 'airos' | 'unifi' | 'console' | 'edge' // of Ubiquiti
-  driver?: string // what to add it with; missing: not by itself
-  known?: string // id of the device already in the list at this address
+  driver?: string // what to add it with; none: not by itself
+  factory?: boolean // not set up yet
+  uptime?: number
+  first: string
+  last: string
+  heard?: { device: string; port?: string } // a neighbor of this device, not an answer to a search
+  ignored?: boolean
+  by?: string // who ignored it
+}
+
+export interface InboxSettings {
+  every: number // hours between searches; 0: only when asked
+  networks: string[]
+  snmp: boolean
+}
+
+export interface Inbox extends InboxSettings {
+  items: FoundDevice[]
+  busy: boolean
+  last?: string
+  next?: string
+  failed: string[]
+  known: number // answered too, but are in the list
 }
 
 // Values the add form starts with.
@@ -160,6 +203,35 @@ export interface NetworkMap {
   layout: Record<string, MapPoint>
 }
 
+// A point on the Earth, in degrees.
+export interface Place {
+  lat: number
+  lon: number
+}
+
+// Where the map under the sites comes from. For administrators.
+export interface MapSettings {
+  source: '' | 'osm' | 'own'
+  url?: string
+  by?: string
+  maxZoom?: number
+  contact?: string
+}
+
+export interface MapBase {
+  source: '' | 'osm' | 'own' // '' without a map
+  by?: string // its authors
+  maxZoom?: number
+  key?: string
+  settings?: MapSettings
+  trouble?: string // why the last request for it failed
+}
+
+export interface Places {
+  sites: Record<string, Place>
+  base: MapBase
+}
+
 export interface DevicePreset {
   driver: string
   host: string
@@ -178,6 +250,7 @@ export interface Facts {
   kernel?: string
   cpuCount?: number
   address?: string // where it is now, for a device behind a controller
+  location?: string // what its GPS tells
   locating?: boolean // it blinks so that somebody finds it
   extra?: Record<string, string>
 }
@@ -302,8 +375,11 @@ export interface Device {
   driver: string
   host: string
   site?: string
+  group?: string // within the site
   tags?: string[]
   note?: string
+  fields?: Record<string, string> // the administrator's, by id
+  place?: Place // only when it does not stand where its site does
   config?: Record<string, unknown>
   secretsSet: string[]
   parent?: string // the controller it is reached through
@@ -312,13 +388,31 @@ export interface Device {
   snapshot: Snapshot
 }
 
+export interface Group {
+  site: string // '' for devices without one
+  name: string
+}
+
+// Something people want to know about every device.
+export interface DeviceField {
+  id: string
+  name: string
+  type: 'text' | 'number' | 'date' | 'choice' | 'yes' | 'link'
+  options?: string[]
+  column?: boolean // shown in the list of devices
+  used: number // devices with a value
+}
+
 export interface DeviceInput {
   name: string
   driver: string
   host: string
   site?: string
+  group?: string
   tags?: string[]
   note?: string
+  fields?: Record<string, string> // absent: stays; '' clears
+  place?: string // '50.4501, 30.5234', the same way
   config: Record<string, unknown>
   secrets: Record<string, string>
 }
@@ -343,6 +437,8 @@ export interface ImportResult {
 export interface Labels {
   ids: string[]
   site?: string // absent: leave as it is; '' clears it
+  group?: string
+  fields?: Record<string, string>
   addTags?: string[]
   removeTags?: string[]
 }
@@ -367,6 +463,7 @@ export interface JobSpec {
   keepSettings?: boolean
   backupFirst?: boolean
   template?: string // its id
+  undo?: boolean // of a command or template: devices that cannot be reached after it take it back
   careful: boolean
   ask: boolean
   atOnce: number
@@ -554,9 +651,14 @@ export interface LogReceiver extends LogSettings {
 export interface LogWatch {
   id: string
   name: string
-  text?: string
+  text?: string // one on each line: any of them
+  except?: string // one on each line: none of them
   level?: '' | 'warning' | 'error'
   sites?: string[]
+  groups?: Group[]
+  tags?: string[]
+  count?: number // only after so many messages,
+  within?: number // in so many minutes
   quiet: number
   off?: boolean
 }
@@ -681,6 +783,7 @@ export interface TemplateSection {
 export interface TemplateScope {
   all?: boolean
   sites?: string[]
+  groups?: Group[]
   tags?: string[]
   devices?: string[]
 }
@@ -803,6 +906,15 @@ export interface Mute {
   note?: string
 }
 
+// What a log text would have done with the messages that are kept.
+export interface LogTrial {
+  days: number
+  matches: number
+  alerts: number
+  entries: LogLine[] // the last ones
+  since?: string // too much to look at: only from here on
+}
+
 export interface ChannelType {
   id: string
   name: string
@@ -818,6 +930,7 @@ export interface ChannelInput {
   recovery: boolean
   faults: boolean
   sites?: string[]
+  groups?: Group[]
   tags?: string[]
   config: Record<string, string>
   secrets?: Record<string, string>
@@ -841,11 +954,15 @@ export class ApiError extends Error {
   status: number
   fields: FieldError[]
   notInstalled: boolean
-  constructor(status: number, body: { error?: string; fields?: FieldError[]; notInstalled?: boolean }) {
+  undone: boolean // the change cut the device off, which takes it back by itself
+  noUndo: boolean // nothing was changed: the device could not prepare the undo
+  constructor(status: number, body: { error?: string; fields?: FieldError[]; notInstalled?: boolean; undone?: boolean; noUndo?: boolean }) {
     super(body.error ?? `HTTP ${status}`)
     this.status = status
     this.fields = body.fields ?? []
     this.notInstalled = !!body.notInstalled
+    this.undone = !!body.undone
+    this.noUndo = !!body.noUndo
   }
 }
 
@@ -1024,7 +1141,7 @@ export interface SnapJob {
   total: number
   error?: string
   saved?: string
-  restored?: { done: number; failures: { title: string; error: string }[]; notDone?: number }
+  restored?: { done: number; failures: { title: string; error: string }[]; notDone?: number; undone?: string }
 }
 
 export interface Change {
@@ -1309,6 +1426,23 @@ function upload<T>(path: string, form: FormData, onProgress?: (share: number) =>
   })
 }
 
+// The history of a device. Times are ms; step i begins at from + i * step, null is a step without a value.
+export interface TrendSeries {
+  avg: (number | null)[]
+  peak: (number | null)[] // the highest, or the lowest where that is the bad one
+}
+export interface Trends {
+  from: number
+  step: number
+  count: number
+  since?: number // the history begins here
+  series: Record<string, TrendSeries>
+  ports: { id: string; rxAvg: number; txAvg: number; rxPeak: number; txPeak: number }[]
+  port?: string // whose traffic is in series
+  outages: { start: string; end?: string; planned?: boolean }[]
+  changes: { time: string; from: string; to: string }[]
+}
+
 const dev = (id: string, rest: string) => `/api/v1/devices/${id}/${rest}`
 
 const reportQuery = (q: ReportQuery) =>
@@ -1320,6 +1454,8 @@ export const api = {
   usageSources: (id: string) => call<UsageSource[]>('GET', dev(id, 'usage/sources')),
   usage: (id: string, source: string, period: UsagePeriod) =>
     call<UsagePoint[]>('GET', dev(id, `usage?source=${encodeURIComponent(source)}&period=${period}`)),
+  trends: (id: string, from: number, to: number, port = '') =>
+    call<Trends>('GET', dev(id, `trends?${new URLSearchParams({ from: String(Math.round(from)), to: String(Math.round(to)), port })}`)),
   usageLimits: (id: string) => call<UsageLimit[]>('GET', dev(id, 'usage/limits')),
   ping: (id: string, host: string, ipv6: boolean, signal?: AbortSignal) =>
     call<PingResult>('POST', dev(id, 'tools/ping'), { host, ipv6 }, signal),
@@ -1357,8 +1493,8 @@ export const api = {
     call<SnapDiff>('GET', dev(id, `snapshots/diff?${new URLSearchParams({ from, to })}`)),
   snapshotPlan: (id: string, from: string, now: string, changes: number[]) =>
     call<{ steps: RestoreStep[] }>('POST', dev(id, 'snapshots/restore/plan'), { from, now, changes }).then((r) => r.steps),
-  snapshotRestore: (id: string, from: string, now: string, changes: number[]) =>
-    call<object>('POST', dev(id, 'snapshots/restore'), { from, now, changes }),
+  snapshotRestore: (id: string, from: string, now: string, changes: number[], noUndo = false) =>
+    call<object>('POST', dev(id, 'snapshots/restore'), { from, now, changes, ...(noUndo ? { noUndo } : {}) }),
   snapshotNote: (id: string, snap: string, note: string) => call<void>('PUT', dev(id, `snapshots/${snap}`), { note }),
   snapshotDelete: (id: string, snap: string) => call<void>('DELETE', dev(id, `snapshots/${snap}`)),
   snapshotExport: (id: string, snap: string) => download(dev(id, `snapshots/${snap}/file`), undefined, 'GET'),
@@ -1434,6 +1570,9 @@ export const api = {
   deleteUser: (id: string) => call<void>('DELETE', `/api/v1/users/${id}`),
   resetPassword: (id: string, password: string) => call<void>('POST', `/api/v1/users/${id}/password`, { password }),
   resetTotp: (id: string) => call<void>('POST', `/api/v1/users/${id}/totp`),
+  keys: () => call<ApiKey[]>('GET', '/api/v1/keys'),
+  addKey: (k: KeyInput) => call<{ key: ApiKey; secret: string }>('POST', '/api/v1/keys', k),
+  deleteKey: (id: string) => call<void>('DELETE', `/api/v1/keys/${id}`),
   audit: (q: string, offset: number, limit: number) =>
     call<{ entries: AuditEntry[]; more: boolean }>('GET', `/api/v1/audit?q=${encodeURIComponent(q)}&offset=${offset}&limit=${limit}`),
 
@@ -1474,6 +1613,7 @@ export const api = {
   logState: () => call<LogState>('GET', '/api/v1/logs/state'),
   logReceiver: () => call<LogReceiver>('GET', '/api/v1/logs/receiver'),
   saveLogReceiver: (b: LogSettings) => call<void>('PUT', '/api/v1/logs/receiver', b),
+  tryLogWatch: (w: LogWatch) => call<LogTrial>('POST', '/api/v1/logs/watches/try', w),
   logWatches: () => call<LogWatch[]>('GET', '/api/v1/logs/watches'),
   saveLogWatch: (w: LogWatch) => call<LogWatch>('POST', '/api/v1/logs/watches', w),
   deleteLogWatch: (id: string) => call<void>('DELETE', `/api/v1/logs/watches/${id}`),
@@ -1529,14 +1669,25 @@ export const api = {
   hideOnMap: (key: string, hide: boolean) => call<void>('PUT', '/api/v1/topology/hidden', { key, hide }),
   arrangeMap: (view: string, at: Record<string, MapPoint>) => call<void>('PUT', '/api/v1/topology/layout', { view, at }),
 
+  places: () => call<Places>('GET', '/api/v1/places'),
+  place: (b: { site?: string; device?: string; place: string }) => call<void>('PUT', '/api/v1/places', b),
+  saveMapBase: (b: MapSettings) => call<MapBase>('PUT', '/api/v1/places/base', b),
+
   importDevices: (b: { csv: string; driver: string; update: boolean; dryRun: boolean }) =>
     call<ImportResult>('POST', '/api/v1/devices/import', b),
   labelDevices: (b: Labels) => call<Device[]>('POST', '/api/v1/devices/labels', b),
+  fields: () => call<DeviceField[]>('GET', '/api/v1/fields'),
+  saveField: (f: Omit<DeviceField, 'used'>) => call<DeviceField>('POST', '/api/v1/fields', f),
+  orderFields: (ids: string[]) => call<void>('PUT', '/api/v1/fields/order', { ids }),
+  deleteField: (id: string) => call<void>('DELETE', `/api/v1/fields/${id}`),
   deleteDevice: (id: string) => call<void>('DELETE', `/api/v1/devices/${id}`),
   managed: (id: string) => call<Managed[]>('GET', dev(id, 'managed')),
   adopt: (id: string, devices: { ref: string; site: string }[]) => call<Device[]>('POST', dev(id, 'managed'), { devices }),
   testDevice: (d: DeviceInput & { id?: string }) => call<TestResult>('POST', '/api/v1/devices/test', d),
-  discover: (wait = 3) => call<{ devices: Discovered[]; failed?: string[] }>('GET', `/api/v1/discovery?wait=${wait}`),
+  inbox: () => call<Inbox>('GET', '/api/v1/inbox'),
+  searchDevices: () => call<void>('POST', '/api/v1/inbox/search'),
+  setInbox: (s: InboxSettings) => call<void>('PUT', '/api/v1/inbox/settings', s),
+  ignoreFound: (ids: string[], on: boolean) => call<void>('PUT', '/api/v1/inbox/ignored', { ids, on }),
   pollDevice: (id: string) => call<Snapshot>('POST', `/api/v1/devices/${id}/poll`),
   rebootDevice: (id: string) => call<void>('POST', `/api/v1/devices/${id}/reboot`),
 
@@ -1547,8 +1698,8 @@ export const api = {
     call<{ data: unknown }>('GET', `/api/v1/devices/${id}/settings/data?path=${encodeURIComponent(path)}${all ? '&all=1' : ''}`).then(
       (r) => r.data,
     ),
-  settingsWrite: (id: string, method: 'POST' | 'PUT' | 'DELETE', path: string, data?: unknown) =>
-    call<{ data: unknown }>('POST', `/api/v1/devices/${id}/settings/data`, { method, path, data }).then((r) => r.data),
+  settingsWrite: (id: string, method: 'POST' | 'PUT' | 'DELETE', path: string, data?: unknown, noUndo = false) =>
+    call<{ data: unknown }>('POST', `/api/v1/devices/${id}/settings/data`, { method, path, data, ...(noUndo ? { noUndo } : {}) }).then((r) => r.data),
 }
 
 // typeName is how a type of device is shown and written to files: a vendor may have several.

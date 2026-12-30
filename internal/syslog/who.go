@@ -134,9 +134,11 @@ func (s *Service) look() {
 			delete(s.heard, id)
 		}
 	}
-	for key, at := range s.fired {
-		if s.now().Sub(at) > 7*24*time.Hour {
-			delete(s.fired, key)
+	for _, of := range s.strikes {
+		for id := range of {
+			if _, ok := devices[id]; !ok {
+				delete(of, id)
+			}
 		}
 	}
 	for key, o := range s.others { // added by now, or quiet for a day

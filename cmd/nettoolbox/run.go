@@ -2,12 +2,14 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"flag"
 	"fmt"
 	"log"
 	"net"
 	"net/http"
+	neturl "net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -18,7 +20,9 @@ import (
 	"nettoolbox/internal/audit"
 	"nettoolbox/internal/auth"
 	"nettoolbox/internal/desktop"
+	"nettoolbox/internal/https"
 	"nettoolbox/internal/instance"
+	"nettoolbox/internal/monitor"
 	"nettoolbox/internal/secrets"
 	"nettoolbox/internal/server"
 	"nettoolbox/internal/users"
@@ -65,10 +69,22 @@ func runDesktop(args []string) error {
 	if err != nil {
 		return err
 	}
-	defer c.start()()
-
 	quit := make(chan struct{}, 1)
-	show := make(chan struct{}, 1)
+	show := make(chan string, 1) // the page to open, empty: as it is
+	bring := func(page string) {
+		select {
+		case show <- page:
+		default: // asked already
+		}
+	}
+	popups := desktop.NewPopups(desktop.PopupOptions{Open: bring, Quit: func() { quit <- struct{}{} }})
+	defer popups.Close()
+	if err := c.warn.OnDesktop(func(title, text, page string) error {
+		return popups.Show(desktop.Popup{Title: title, Text: text, Path: page})
+	}); err != nil {
+		return err
+	}
+	defer c.start()()
 	srv := server.New(server.Options{
 		Mode:    server.ModeDesktop,
 		Version: version,
@@ -81,15 +97,10 @@ func runDesktop(args []string) error {
 		Snaps:   c.snaps,
 		Configs: c.cfgs,
 		Speed:   c.speed,
-		Alerts:  c.warn, Backups: c.backs, Bulk: c.jobs, Topology: c.topo, Templates: c.tmpl, Updates: c.upd, Vulns: c.weak, Exposure: c.open, Policy: c.rules, Syslog: c.logs, Reports: c.reps,
+		Alerts:  c.warn, Backups: c.backs, Bulk: c.jobs, Topology: c.topo, Tiles: c.land, Templates: c.tmpl, Updates: c.upd, Vulns: c.weak, Exposure: c.open, Policy: c.rules, Syslog: c.logs, Reports: c.reps, Trends: c.trend, Inbox: c.inbox,
 
 		ShowToken: showToken,
-		OnShow: func() {
-			select {
-			case show <- struct{}{}:
-			default: // asked already
-			}
-		},
+		OnShow:    func() { bring("") },
 	})
 	httpSrv := &http.Server{Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go httpSrv.Serve(ln)
@@ -112,6 +123,24 @@ func runDesktop(args []string) error {
 	}
 
 	if !*browser {
+		front := make(chan struct{}, 1)
+		closed := make(chan struct{})
+		go func() {
+			for {
+				select {
+				case page := <-show:
+					if page != "" {
+						c.mon.Hub().Publish(monitor.Event{Type: "open", Path: page})
+					}
+					select {
+					case front <- struct{}{}:
+					default:
+					}
+				case <-closed:
+					return
+				}
+			}
+		}()
 		err := desktop.RunWindow(desktop.WindowOptions{
 			Title:   "NetToolBox",
 			URL:     url,
@@ -119,8 +148,9 @@ func runDesktop(args []string) error {
 			Width:   1360,
 			Height:  860,
 			Quit:    quit,
-			Show:    show,
+			Show:    front,
 		})
+		close(closed)
 		if err == nil {
 			return nil // the window was closed
 		}
@@ -136,8 +166,12 @@ func runDesktop(args []string) error {
 	// A browser tab cannot tell us it was closed: run until Quit in the UI or Ctrl+C.
 	for {
 		select {
-		case <-show:
-			if err := desktop.OpenBrowser(url); err != nil {
+		case page := <-show:
+			at := url
+			if page != "" {
+				at += "&to=" + neturl.QueryEscape(page)
+			}
+			if err := desktop.OpenBrowser(at); err != nil {
 				log.Printf("open the UI yourself: %s", url)
 			}
 		case <-quit:
@@ -150,6 +184,7 @@ func runServe(args []string) error {
 	fs := flag.NewFlagSet("serve", flag.ExitOnError)
 	listen := fs.String("listen", envOr("NTB_LISTEN", ":8080"), "address to listen on")
 	dataDir := fs.String("data", envOr("NTB_DATA", "data"), "data folder")
+	secure := tlsFlags(fs)
 	fs.Parse(args)
 
 	if err := os.MkdirAll(*dataDir, 0o700); err != nil {
@@ -162,6 +197,10 @@ func runServe(args []string) error {
 	defer lock.Release()
 	if err := lock.Publish(instance.Info{Mode: "server"}); err != nil {
 		log.Printf("instance.json: %v", err)
+	}
+	keeper, err := secure.keeper(*dataDir)
+	if err != nil {
+		return err
 	}
 	token, created, err := auth.ServerToken(*dataDir, os.Getenv("NTB_TOKEN"))
 	if err != nil {
@@ -186,16 +225,28 @@ func runServe(args []string) error {
 		Token:      token,
 		Audit:      audit.Open(*dataDir),
 		Users:      people,
+		TLS:        keeper,
 		Store:      c.store,
 		Monitor:    c.mon,
 		Snaps:      c.snaps,
 		Configs:    c.cfgs,
 		Speed:      c.speed,
-		Alerts:     c.warn, Backups: c.backs, Bulk: c.jobs, Topology: c.topo, Templates: c.tmpl, Updates: c.upd, Vulns: c.weak, Exposure: c.open, Policy: c.rules, Syslog: c.logs, Reports: c.reps,
+		Alerts:     c.warn, Backups: c.backs, Bulk: c.jobs, Topology: c.topo, Tiles: c.land, Templates: c.tmpl, Updates: c.upd, Vulns: c.weak, Exposure: c.open, Policy: c.rules, Syslog: c.logs, Reports: c.reps, Trends: c.trend, Inbox: c.inbox,
 	})
 	httpSrv := &http.Server{Addr: *listen, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	ln, err := net.Listen("tcp", *listen)
+	if err != nil {
+		return err
+	}
 
 	log.Printf("NetToolBox %s serving the web UI on %s, data in %s", version, *listen, *dataDir)
+	switch {
+	case keeper != nil:
+		c := keeper.Info()
+		log.Printf("HTTPS with the certificate %s, valid until %s, SHA-256 %s", keeper.CertFile(), c.Until.Format("2006-01-02"), c.Fingerprint)
+	case os.Getenv("NTB_TRUST_PROXY") != "1" && !loopback(*listen):
+		log.Printf("passwords cross the network in the open: turn HTTPS on with NTB_TLS=1, or put a proxy with TLS in front")
+	}
 	switch {
 	case !people.Empty(): // the token has done its work
 	case os.Getenv("NTB_TOKEN") != "":
@@ -207,7 +258,13 @@ func runServe(args []string) error {
 	}
 
 	errc := make(chan error, 1)
-	go func() { errc <- httpSrv.ListenAndServe() }()
+	go func() {
+		if keeper != nil {
+			errc <- https.Serve(ln, httpSrv, keeper)
+		} else {
+			errc <- httpSrv.Serve(ln)
+		}
+	}()
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
 	select {
@@ -278,6 +335,9 @@ func runHealthcheck(args []string) error {
 	fs.Parse(args)
 
 	c := &http.Client{Timeout: 3 * time.Second}
+	if u, err := neturl.Parse(*url); err == nil && loopback(u.Host) { // this computer; its certificate is not for this name
+		c.Transport = &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}
+	}
 	resp, err := c.Get(*url)
 	if err != nil {
 		return err
@@ -287,6 +347,52 @@ func runHealthcheck(args []string) error {
 		return fmt.Errorf("health: HTTP %d", resp.StatusCode)
 	}
 	return nil
+}
+
+// tlsOptions say whether the server speaks TLS, and with which certificate.
+type tlsOptions struct{ on, cert, key, names *string }
+
+func tlsFlags(fs *flag.FlagSet) tlsOptions {
+	return tlsOptions{
+		on:    fs.String("tls", os.Getenv("NTB_TLS"), "1: HTTPS, with a certificate made here unless there are files"),
+		cert:  fs.String("tls-cert", os.Getenv("NTB_TLS_CERT"), "file of the certificate with its chain, PEM"),
+		key:   fs.String("tls-key", os.Getenv("NTB_TLS_KEY"), "file of its key, PEM"),
+		names: fs.String("tls-names", os.Getenv("NTB_TLS_NAMES"), "names and addresses of the server for the certificate made here, with commas"),
+	}
+}
+
+// keeper gives nil when the server speaks plain HTTP. What cannot be understood is an error: nobody should
+// think that passwords are safe on the way when they are not.
+func (o tlsOptions) keeper(dataDir string) (*https.Keeper, error) {
+	files := *o.cert != "" || *o.key != ""
+	switch strings.ToLower(strings.TrimSpace(*o.on)) {
+	case "1", "true", "on", "yes":
+	case "0", "false", "off", "no":
+		return nil, nil
+	case "":
+		if !files {
+			if *o.names != "" {
+				return nil, errors.New("NTB_TLS_NAMES is of use only with NTB_TLS=1")
+			}
+			return nil, nil
+		}
+	default:
+		return nil, fmt.Errorf("NTB_TLS is 1 or 0, not %q; files are given in NTB_TLS_CERT and NTB_TLS_KEY", *o.on)
+	}
+	if files {
+		return https.Files(*o.cert, *o.key)
+	}
+	return https.Own(dataDir, strings.Split(*o.names, ","))
+}
+
+// loopback: only this computer gets to that address.
+func loopback(addr string) bool {
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		host = addr
+	}
+	ip := net.ParseIP(strings.Trim(host, "[]"))
+	return host == "localhost" || ip != nil && ip.IsLoopback()
 }
 
 func shutdown(s *http.Server) {

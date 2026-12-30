@@ -1,6 +1,6 @@
 <script lang="ts">
   // Alerts as they come: what is open now, and what has been.
-  import { isEvent } from './kinds'
+  import { isEvent, pageOf } from './kinds'
   import { BellOff } from '@lucide/svelte'
   import { api, type Alert, type Device, type Mute } from '../api'
   import { ago, dateTime, duration } from '../format'
@@ -45,10 +45,9 @@
     }
   }
 
-  // Where more is said about it than on the page of the device.
-  const PAGE: Record<string, string> = { vulnerable: '/updates/vulnerabilities/', exposed: '/updates/services/', log: '/logs/messages/' }
+  const leads = (a: Alert) => known.has(a.deviceId) || (a.kind === 'found' && me.can('admin'))
   function go(a: Alert) {
-    if (known.has(a.deviceId)) router.go((PAGE[a.kind] ?? '/devices/') + a.deviceId)
+    if (leads(a)) router.go(pageOf(a))
   }
 </script>
 
@@ -91,8 +90,8 @@
         <tbody>
           {#each shown.slice(0, shownRows) as a (a.id)}
             <tr
-              class:click={known.has(a.deviceId)}
-              tabindex={known.has(a.deviceId) ? 0 : undefined}
+              class:click={leads(a)}
+              tabindex={leads(a) ? 0 : undefined}
               onclick={() => go(a)}
               onkeydown={(e) => e.key === 'Enter' && go(a)}
             >

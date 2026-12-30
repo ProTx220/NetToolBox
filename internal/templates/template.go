@@ -33,13 +33,14 @@ type Section struct {
 	Fields []config.Field `json:"fields"`
 }
 
-// Scope is which devices a template is for: all of its type, or those of these sites, with these tags,
-// and these ones.
+// Scope is which devices a template is for: all of its type, or those of these sites and groups, with
+// these tags, and these ones.
 type Scope struct {
-	All     bool     `json:"all,omitempty"`
-	Sites   []string `json:"sites,omitempty"`
-	Tags    []string `json:"tags,omitempty"`
-	Devices []string `json:"devices,omitempty"`
+	All     bool              `json:"all,omitempty"`
+	Sites   []string          `json:"sites,omitempty"`
+	Groups  []inventory.Group `json:"groups,omitempty"`
+	Tags    []string          `json:"tags,omitempty"`
+	Devices []string          `json:"devices,omitempty"`
 }
 
 type Template struct {
@@ -58,7 +59,7 @@ func (t *Template) covers(d inventory.Device) bool {
 	if d.Driver != t.Driver {
 		return false
 	}
-	return t.All || d.Site != "" && slices.Contains(t.Sites, d.Site) || slices.Contains(t.Devices, d.ID) ||
+	return t.All || d.Site != "" && slices.Contains(t.Sites, d.Site) || d.At(nil, t.Groups) || slices.Contains(t.Devices, d.ID) ||
 		slices.ContainsFunc(t.Tags, func(tag string) bool {
 			return slices.ContainsFunc(d.Tags, func(x string) bool { return strings.EqualFold(x, tag) })
 		})
@@ -70,7 +71,7 @@ func (t *Template) clone() *Template {
 }
 
 // check puts a template in order, or tells what is wrong with it.
-func (t *Template) check() error {
+func (t *Template) check(own inventory.Filler) error {
 	t.Name = strings.Join(strings.Fields(t.Name), " ")
 	switch {
 	case t.Name == "":
@@ -83,7 +84,7 @@ func (t *Template) check() error {
 		return errors.New("add the settings the template is about")
 	case len(t.Sections) > maxSections:
 		return errors.New("the template has too many sections")
-	case !t.All && len(t.Sites)+len(t.Tags)+len(t.Devices) == 0:
+	case !t.All && len(t.Sites)+len(t.Groups)+len(t.Tags)+len(t.Devices) == 0:
 		return errors.New("choose which devices the template is for")
 	}
 	if t.All {
@@ -144,7 +145,7 @@ func (t *Template) check() error {
 			return errors.New("the template is damaged")
 		}
 		for _, m := range all {
-			if err := eachText(m, inventory.CheckFields); err != nil {
+			if err := eachText(m, own.Check); err != nil {
 				return fail("%s", err)
 			}
 		}
@@ -181,15 +182,15 @@ func eachText(v any, f func(string) error) error {
 	return nil
 }
 
-func fill(v any, d inventory.Device) (any, error) {
+func fill(own inventory.Filler, v any, d inventory.Device) (any, error) {
 	switch x := v.(type) {
 	case string:
-		return d.Fill(x, nil)
+		return own.Fill(d, x, nil)
 	case []any:
 		out := make([]any, len(x))
 		for i, e := range x {
 			var err error
-			if out[i], err = fill(e, d); err != nil {
+			if out[i], err = fill(own, e, d); err != nil {
 				return nil, err
 			}
 		}
@@ -198,7 +199,7 @@ func fill(v any, d inventory.Device) (any, error) {
 		out := make(map[string]any, len(x))
 		for k, e := range x {
 			var err error
-			if out[k], err = fill(e, d); err != nil {
+			if out[k], err = fill(own, e, d); err != nil {
 				return nil, err
 			}
 		}
@@ -208,12 +209,12 @@ func fill(v any, d inventory.Device) (any, error) {
 }
 
 // wanted is what the template asks of this very device.
-func (t *Template) wanted(d inventory.Device) ([]snapshots.Wanted, error) {
+func (t *Template) wanted(own inventory.Filler, d inventory.Device) ([]snapshots.Wanted, error) {
 	out := make([]snapshots.Wanted, 0, len(t.Sections))
 	for i := range t.Sections {
 		w := t.Sections[i].Wanted
 		if w.Values != nil {
-			v, err := fill(w.Values, d)
+			v, err := fill(own, w.Values, d)
 			if err != nil {
 				return nil, err
 			}
@@ -221,7 +222,7 @@ func (t *Template) wanted(d inventory.Device) ([]snapshots.Wanted, error) {
 		}
 		entries := make([]map[string]any, 0, len(w.Entries))
 		for _, e := range w.Entries {
-			v, err := fill(e, d)
+			v, err := fill(own, e, d)
 			if err != nil {
 				return nil, err
 			}

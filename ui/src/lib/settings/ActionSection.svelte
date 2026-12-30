@@ -4,6 +4,7 @@
   import { api, ApiError, errorText, type CfgSection } from '../api'
   import Confirm from '../Confirm.svelte'
   import FieldForm from './FieldForm.svelte'
+  import { write } from './undo.svelte'
   import { asFormFields, chosen, filled, initial, missingRequired, type Files, type Values } from './values'
 
   let { deviceId, section, path }: { deviceId: string; section: CfgSection; path: string } = $props()
@@ -48,7 +49,7 @@
       const d =
         section.bodyType === 'multipart'
           ? await api.settingsUpload(deviceId, path, asFormFields(now), chosen(files))
-          : await api.settingsWrite(deviceId, 'POST', path, section.fields.length ? now : undefined)
+          : await write(deviceId, 'POST', path, section.fields.length ? now : undefined)
       files = {}
       const empty = d === null || d === undefined || d === '' || (typeof d === 'object' && Object.keys(d as object).length === 0)
       result = empty ? 'Done' : typeof d === 'object' ? JSON.stringify(d, null, 2) : String(d)

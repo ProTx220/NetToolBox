@@ -9,8 +9,6 @@ import (
 	"bufio"
 	"cmp"
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -26,7 +24,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-	"unicode/utf8"
 
 	"nettoolbox/internal/alerts"
 	"nettoolbox/internal/inventory"
@@ -64,24 +61,6 @@ type Settings struct {
 }
 
 var defaults = Settings{Port: 514, Days: 30, MB: 500, TrapPort: 162}
-
-// Watch raises an alert when a message has its text.
-type Watch struct {
-	ID    string   `json:"id"`
-	Name  string   `json:"name"`
-	Text  string   `json:"text,omitempty"`  // anywhere in the program or the message; upper and lower case alike
-	Level string   `json:"level,omitempty"` // at least: warning or error; "": any
-	Sites []string `json:"sites,omitempty"` // none: all
-	Quiet int      `json:"quiet"`           // minutes without another alert for the same device
-	Off   bool     `json:"off,omitempty"`
-}
-
-func (w Watch) matches(m message, site string) bool {
-	if w.Off || w.Level == "error" && m.level > 3 || w.Level == "warning" && m.level > 4 || len(w.Sites) > 0 && !slices.Contains(w.Sites, site) {
-		return false
-	}
-	return w.Text == "" || strings.Contains(strings.ToLower(m.app+" "+m.text), strings.ToLower(w.Text))
-}
 
 const (
 	lookAgain = 30 * time.Second // who has which address, and whether the port can be had
@@ -123,13 +102,14 @@ type Service struct {
 	mu       sync.Mutex
 	set      Settings
 	watches  []Watch
+	rules    []rule // the same, ready to be compared
 	who      index
 	heard    map[string]*heard // since the start
 	others   map[string]*Stranger
-	fired    map[string]time.Time // watch and device
-	fault    string               // why nothing can be received
-	noTraps  string               // why no traps
-	lost     int                  // came faster than they could be taken
+	strikes  map[string]map[string]*strikes // of a watch, by device
+	fault    string                         // why nothing can be received
+	noTraps  string                         // why no traps
+	lost     int                            // came faster than they could be taken
 	names    map[string][]netip.Addr
 	devices  map[string]inventory.Device
 	lastSave error
@@ -154,7 +134,7 @@ type packet struct {
 
 func New(dataDir string, d Deps) (*Service, error) {
 	s := &Service{Deps: d, path: filepath.Join(dataDir, "syslog.json"), now: time.Now, in: make(chan packet, queue), wake: make(chan struct{}, 1),
-		set: defaults, heard: map[string]*heard{}, others: map[string]*Stranger{}, fired: map[string]time.Time{}, names: map[string][]netip.Addr{},
+		set: defaults, heard: map[string]*heard{}, others: map[string]*Stranger{}, strikes: map[string]map[string]*strikes{}, names: map[string][]netip.Addr{},
 		portsPath: filepath.Join(dataDir, "traps.json"), down: map[string][]downPort{}, keys: map[string]*snmp.Keys{}, keyed: map[string]time.Time{}, polled: map[string]time.Time{}, stale: map[string]bool{}}
 	b, err := os.ReadFile(s.path)
 	if err == nil {
@@ -166,7 +146,7 @@ func New(dataDir string, d Deps) (*Service, error) {
 		if err := json.Unmarshal(b, &c); err != nil {
 			return nil, fmt.Errorf("%s: %w", s.path, err)
 		}
-		s.set, s.watches = c.Settings, c.Watches
+		s.set, s.watches, s.rules = c.Settings, c.Watches, rules(c.Watches)
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
 	}
@@ -193,7 +173,7 @@ func (s *Service) save(set Settings, watches []Watch) error {
 	if err := safefile.Rename(s.path+".tmp", s.path); err != nil {
 		return err
 	}
-	s.set, s.watches = set, watches
+	s.set, s.watches, s.rules = set, watches, rules(watches)
 	return nil
 }
 
@@ -219,59 +199,6 @@ func (s *Service) SetSettings(in Settings) error {
 	default:
 	}
 	return nil
-}
-
-var ErrNotFound = errors.New("no such alert text")
-
-func (s *Service) Watches() []Watch {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return append([]Watch{}, s.watches...)
-}
-
-// SaveWatch adds one, or changes the one with its id.
-func (s *Service) SaveWatch(w Watch) (Watch, error) {
-	w.Name, w.Text = strings.TrimSpace(w.Name), strings.TrimSpace(w.Text)
-	switch {
-	case w.Name == "" || utf8.RuneCountInString(w.Name) > 60:
-		return w, errors.New("give it a name of up to 60 characters")
-	case utf8.RuneCountInString(w.Text) > 200:
-		return w, errors.New("the text is too long")
-	case !slices.Contains([]string{"", "warning", "error"}, w.Level):
-		return w, errors.New("no such level")
-	case w.Text == "" && w.Level == "":
-		return w, errors.New("say which text or which level: this would be an alert for every message")
-	case w.Quiet < 1 || w.Quiet > 7*24*60:
-		return w, errors.New("the pause has to be between 1 minute and a week")
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	next := slices.Clone(s.watches)
-	if w.ID == "" {
-		if len(next) >= 100 {
-			return w, errors.New("there are 100 already")
-		}
-		b := make([]byte, 6)
-		rand.Read(b)
-		w.ID = hex.EncodeToString(b)
-		next = append(next, w)
-	} else if i := slices.IndexFunc(next, func(x Watch) bool { return x.ID == w.ID }); i >= 0 {
-		next[i] = w
-	} else {
-		return w, ErrNotFound
-	}
-	return w, s.save(s.set, next)
-}
-
-func (s *Service) DeleteWatch(id string) (Watch, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	i := slices.IndexFunc(s.watches, func(x Watch) bool { return x.ID == id })
-	if i < 0 {
-		return Watch{}, ErrNotFound
-	}
-	w := s.watches[i]
-	return w, s.save(s.set, slices.Delete(slices.Clone(s.watches), i, i+1))
 }
 
 // Heard is what a device has sent since the program was started.
@@ -690,17 +617,7 @@ func (s *Service) keep(d inventory.Device, m message, now time.Time) bool {
 	}
 	h.tokens--
 	h.count++
-	var events []string
-	for _, w := range s.watches {
-		if key := w.ID + " " + id; w.matches(m, d.Site) && now.Sub(s.fired[key]) >= time.Duration(w.Quiet)*time.Minute {
-			s.fired[key] = now
-			text := m.text
-			if r := []rune(text); len(r) > 200 {
-				text = string(r[:200]) + "…"
-			}
-			events = append(events, w.Name+": "+text)
-		}
-	}
+	events := s.heed(d, m, now)
 	s.mu.Unlock()
 	s.log.add(now, id, m.level, strings.ReplaceAll(m.app, "\t", " "), m.text)
 	for _, e := range events {

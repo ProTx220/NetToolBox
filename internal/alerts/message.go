@@ -36,6 +36,7 @@ var kindText = map[string]struct{ now, many, over string }{
 	KindDrift:      {"", "Settings differ from the template", "settings match the template again"},
 	KindJob:        {"", "Bulk job failed", ""},
 	KindLog:        {"", "Found in the log", ""},
+	KindFound:      {"", "Found on the network", ""},
 	KindPort:       {"", "Port to another device down", "the port is up again"},
 	KindVulnerable: {"", "Serious vulnerabilities", "no serious vulnerabilities any more"},
 	KindExposed:    {"", "Open to the internet", "not open to the internet any more"},
@@ -128,6 +129,37 @@ func compose(lines []line, now time.Time) message {
 	return m
 }
 
+// popup is the message as a notification of the system: a title, a text and the page that says more.
+func popup(m message) (title, text, path string) {
+	switch {
+	case m.test:
+		return "NetToolBox", m.body, pageAll
+	case len(m.lines) == 1:
+		l := m.lines[0]
+		return where(l), sentence(strings.TrimPrefix(m.body, where(l)+": ")), page(l.Alert)
+	}
+	return sentence(m.subject), m.body, pageAll
+}
+
+const pageAll = "/alerts"
+
+// page is where the UI says more about an alert, as its journal does it.
+func page(a Alert) string {
+	switch {
+	case a.Kind == KindFound:
+		return "/found"
+	case a.DeviceID == "":
+		return pageAll
+	case a.Kind == KindVulnerable:
+		return "/updates/vulnerabilities/" + a.DeviceID
+	case a.Kind == KindExposed:
+		return "/updates/services/" + a.DeviceID
+	case a.Kind == KindLog:
+		return "/logs/messages/" + a.DeviceID
+	}
+	return "/devices/" + a.DeviceID
+}
+
 func where(l line) string {
 	if l.Site != "" {
 		return l.Device + " (" + l.Site + ")"
@@ -151,7 +183,7 @@ func phrase(l line, now time.Time) string {
 		return l.Text + " (at " + clock(l.Start, now) + ")" // the name somebody gave it, and the message
 	case l.Kind == KindJob:
 		return what + " at " + clock(l.Start, now)
-	case l.Kind == KindChange, (l.Kind == KindVulnerable || l.Kind == KindExposed) && !l.over:
+	case l.Kind == KindChange, l.Kind == KindFound, (l.Kind == KindVulnerable || l.Kind == KindExposed) && !l.over:
 		return what + ", noticed at " + clock(l.Start, now)
 	case l.begun && l.over:
 		return fmt.Sprintf("%s from %s to %s, over by now", what, clock(l.Start, now), clock(l.End, now))

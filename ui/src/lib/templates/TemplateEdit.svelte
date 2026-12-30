@@ -3,7 +3,9 @@
   import { onMount } from 'svelte'
   import { ArrowLeft, Plus, X } from '@lucide/svelte'
   import { api, type Device, type DriverInfo, type Template, type TemplateSection } from '../api'
-  import { compare, sitesOf, tagsOf } from '../fleet/fleet.svelte'
+  import { compare, groupsOf, sitesOf, tagsOf } from '../fleet/fleet.svelte'
+  import { own } from '../fleet/own.svelte'
+  import PlacePick from '../fleet/PlacePick.svelte'
   import TagInput from '../fleet/TagInput.svelte'
   import { plural } from '../jobs/jobs'
   import { live } from '../live.svelte'
@@ -26,7 +28,7 @@
   )
   const mine = $derived(devices.filter((d) => d.driver === t?.driver))
   const covered = $derived(t ? devices.filter((d) => covers(t!, d)).length : 0)
-  const sites = $derived([...new Set([...sitesOf(mine), ...(t?.sites ?? [])])].sort(compare))
+  const placed = $derived(sitesOf(mine).length + groupsOf(mine).length + (t?.sites?.length ?? 0) + (t?.groups?.length ?? 0) > 0)
   const others = $derived(mine.filter((d) => !t?.devices?.includes(d.id)).sort((a, b) => compare(a.name, b.name)))
   const named = $derived((t?.devices ?? []).map((x) => ({ id: x, name: devices.find((d) => d.id === x)?.name ?? 'Removed device' })))
   const back = $derived(id ? `/templates/${id}` : '/templates')
@@ -89,10 +91,6 @@
       busy = false
     }
   }
-
-  function toggleSite(s: string, on: boolean) {
-    if (t) t.sites = on ? [...(t.sites ?? []), s] : (t.sites ?? []).filter((x) => x !== s)
-  }
 </script>
 
 <form class="page" onsubmit={save}>
@@ -129,12 +127,14 @@
           <button type="button" class:on={!t.all} aria-pressed={!t.all} onclick={() => (t!.all = false)}>Chosen</button>
         </div>
         {#if !t.all}
-          {#if sites.length}
-            <div class="sites">
-              {#each sites as s (s)}
-                <label class="check"><input type="checkbox" checked={!!t.sites?.includes(s)} onchange={(e) => toggleSite(s, e.currentTarget.checked)} />{s}</label>
-              {/each}
-            </div>
+          {#if placed}
+            {#key t.driver}
+              <PlacePick
+                devices={mine}
+                bind:sites={() => t!.sites ?? [], (v) => (t!.sites = v)}
+                bind:groups={() => t!.groups ?? [], (v) => (t!.groups = v)}
+              />
+            {/key}
           {/if}
           <label for="t-tags">With a tag</label>
           <TagInput id="t-tags" bind:tags={() => t!.tags ?? [], (v) => (t!.tags = v)} known={tagsOf(mine)} placeholder="Any of these tags" />
@@ -158,7 +158,7 @@
             {#each others as d (d.id)}<option value={d.id}>{d.name}</option>{/each}
           </select>
         {/if}
-        <small>{covered ? `${plural(covered)} now` : 'No device now'}{t.all || t.sites?.length || t.tags?.length ? ', and those added later' : ''}</small>
+        <small>{covered ? `${plural(covered)} now` : 'No device now'}{t.all || t.sites?.length || t.groups?.length || t.tags?.length ? ', and those added later' : ''}</small>
       </div>
       <label class="check wide">
         <input type="checkbox" bind:checked={t.watch} />
@@ -176,7 +176,7 @@
       <div class="card empty"><p>Take them from a device that is set up as the others should be. The values can be changed here afterwards.</p></div>
     {/each}
     {#if t.sections.length}
-      <p class="muted hint">In a text, {'{{name}}'}, {'{{site}}'} and {'{{host}}'} stand for those of each device.</p>
+      <p class="muted hint">In a text, {['name', 'site', 'group', 'host', ...own.list.map((f) => f.name)].map((n) => `{{${n}}}`).join(', ')} stand for those of each device.</p>
     {/if}
   {:else if !error}
     <p class="muted">Loading</p>
@@ -229,7 +229,6 @@
   .seg {
     align-self: flex-start;
   }
-  .sites,
   .chips {
     display: flex;
     flex-wrap: wrap;

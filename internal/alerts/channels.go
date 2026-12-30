@@ -38,7 +38,8 @@ type Channel struct {
 	On       bool              `json:"on"`
 	Recovery bool              `json:"recovery"`        // also tell when a trouble is over
 	Faults   bool              `json:"faults"`          // only devices that are not there
-	Sites    []string          `json:"sites,omitempty"` // only these; empty: all
+	Sites    []string          `json:"sites,omitempty"` // only these and the groups; both empty: all
+	Groups   []inventory.Group `json:"groups,omitempty"`
 	Tags     []string          `json:"tags,omitempty"`
 	Config   map[string]string `json:"config,omitempty"`
 	Secrets  map[string]string `json:"secrets,omitempty"`
@@ -48,7 +49,7 @@ func (c Channel) wants(a *Alert, d inventory.Device) bool {
 	if c.Faults && a.Level != model.LevelFault {
 		return false
 	}
-	if len(c.Sites) > 0 && !slices.Contains(c.Sites, d.Site) {
+	if len(c.Sites)+len(c.Groups) > 0 && !d.At(c.Sites, c.Groups) {
 		return false
 	}
 	return len(c.Tags) == 0 || slices.ContainsFunc(c.Tags, func(t string) bool {
@@ -66,6 +67,9 @@ type ChannelType struct {
 }
 
 type conf map[string]string // settings and opened secrets
+
+// TypeDesktop is the computer the desktop app runs on; only that app offers it.
+const TypeDesktop = "desktop"
 
 var channelTypes = []ChannelType{
 	{ID: "telegram", Name: "Telegram", Help: "Make a bot with @BotFather and write it a message, or add it to a group. Leave the chat empty and press Send test: the answer lists the chats the bot has seen.",
@@ -95,9 +99,53 @@ var channelTypes = []ChannelType{
 			{Key: "topic", Label: "Topic", Type: "text", Required: true},
 			{Key: "token", Label: "Access token", Type: "password", Secret: true, Help: "For a protected topic"},
 		}, send: sendNtfy},
+	{ID: TypeDesktop, Name: "This computer", Help: "Notifications of the system, while NetToolBox is running. A click opens the page that says more.", Fields: []driver.Field{}},
 }
 
-func ChannelTypes() []ChannelType { return channelTypes }
+// ChannelTypes are those there can be here.
+func (s *Service) ChannelTypes() []ChannelType {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.DeleteFunc(slices.Clone(channelTypes), func(t ChannelType) bool {
+		return t.ID == TypeDesktop && s.popup == nil && !s.hasDesktop() // one that came with the data has to have a name
+	})
+}
+
+func (s *Service) hasDesktop() bool {
+	return slices.ContainsFunc(s.channels, func(c Channel) bool { return c.Type == TypeDesktop })
+}
+
+// OnDesktop is called by the desktop app before Run: alerts can be shown on this computer. The first time
+// a channel for it is made, so somebody who only started the app is told too.
+func (s *Service) OnDesktop(show func(title, text, path string) error) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.popup = show
+	if s.desktop {
+		return nil
+	}
+	s.desktop = true
+	old := s.channels
+	if !s.hasDesktop() {
+		t, _ := typeOf(TypeDesktop)
+		s.channels = append(slices.Clone(s.channels), Channel{ID: newID(), Type: t.ID, Name: t.Name, On: true, Recovery: true})
+	}
+	if err := s.saveConf(); err != nil {
+		s.channels, s.desktop = old, false
+		return err
+	}
+	return nil
+}
+
+func (s *Service) sendDesktop(m message) error {
+	s.mu.Lock()
+	show := s.popup
+	s.mu.Unlock()
+	if show == nil {
+		return errors.New("only the desktop app shows notifications of the system")
+	}
+	return show(popup(m))
+}
 
 func typeOf(id string) (ChannelType, bool) {
 	i := slices.IndexFunc(channelTypes, func(t ChannelType) bool { return t.ID == id })
@@ -286,7 +334,7 @@ func (s *Service) Test(ctx context.Context, in Channel) error {
 	ctx, cancel := context.WithTimeout(ctx, sendFor)
 	defer cancel()
 	const text = "Test message. Alerts will arrive here."
-	return hide(t.send(ctx, c, message{subject: "Test message", body: text, test: true}), c)
+	return s.pass(ctx, t, c, message{subject: "Test message", body: text, test: true})
 }
 
 // File is a message with a document. E-mail and Telegram take one.
@@ -332,6 +380,13 @@ func (s *Service) send(ctx context.Context, ch Channel, m message) error {
 	t, ok := typeOf(ch.Type)
 	if !ok {
 		return errors.New("no such channel type")
+	}
+	return s.pass(ctx, t, c, m)
+}
+
+func (s *Service) pass(ctx context.Context, t ChannelType, c conf, m message) error {
+	if t.ID == TypeDesktop {
+		return s.sendDesktop(m)
 	}
 	return hide(t.send(ctx, c, m), c)
 }

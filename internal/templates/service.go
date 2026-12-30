@@ -177,7 +177,7 @@ func (s *Service) find(id string) *Template {
 
 // Save keeps a template: a new one without an id, a changed one with it. The devices are looked at next.
 func (s *Service) Save(t Template, by string) (*Template, error) {
-	if err := t.check(); err != nil {
+	if err := t.check(s.Store.Filler()); err != nil {
 		return nil, err
 	}
 	s.mu.Lock()
@@ -575,7 +575,7 @@ func (s *Service) compare(ctx context.Context, d inventory.Device, t *Template) 
 	fail := func(err error) (snapshots.Diff, *snapshots.Snapshot, []snapshots.Wanted, driver.Configurable, error) {
 		return snapshots.Diff{}, nil, nil, nil, err
 	}
-	wanted, err := t.wanted(d)
+	wanted, err := t.wanted(s.Store.Filler(), d)
 	if err != nil {
 		return fail(err)
 	}
@@ -676,7 +676,7 @@ func (s *Service) Fits(id string, devices []inventory.Device) (string, int, erro
 
 // Apply implements bulk.Templates: it compares the device anew, changes what differs and looks whether
 // that has helped. stop is heeded only until the first change.
-func (s *Service) Apply(ctx, stop context.Context, id string, rev int, d inventory.Device, backup func() error, say func(string)) (text, output string, skip bool, err error) {
+func (s *Service) Apply(ctx, stop context.Context, id string, rev int, d inventory.Device, undo bool, backup func() error, say func(string)) (text, output string, skip bool, err error) {
 	s.mu.Lock()
 	t := s.find(id)
 	if t != nil {
@@ -749,7 +749,19 @@ func (s *Service) Apply(ctx, stop context.Context, id string, rev int, d invento
 	}
 	quiet := func(int, int) {}
 	steps := snapshots.PlanAll(diff)
-	res := snapshots.Apply(ctx, dev, steps, quiet)
+	// One undo for the new entries and for their order: a rule may cut the device off until it stands in
+	// its place.
+	var guard driver.Undo
+	if undo {
+		paths := make([]string, len(wanted))
+		for i, w := range wanted {
+			paths[i] = w.Path
+		}
+		if guard, err = driver.Arm(ctx, dev, paths); err != nil {
+			return "", "", false, err
+		}
+	}
+	res := snapshots.Apply(ctx, dev, steps, guard, quiet)
 	tell(steps, res)
 
 	say("Checking")
@@ -765,18 +777,33 @@ func (s *Service) Apply(ctx, stop context.Context, id string, rev int, d invento
 			}
 		}
 	}
-	if look() == nil && res.NotDone == 0 {
+	if guard == nil {
+		look()
+	} else if res.NotDone == 0 {
+		release := driver.Hold(ctx, guard)
+		look()
+		release()
+	}
+	if err == nil && res.NotDone == 0 {
 		var moves []snapshots.Step
 		for _, w := range wanted {
 			moves = append(moves, snapshots.Moves(have, w)...)
 		}
 		if len(moves) > 0 {
-			m := snapshots.Apply(ctx, dev, moves, quiet)
+			m := snapshots.Apply(ctx, dev, moves, guard, quiet)
 			tell(moves, m)
 			res.Done, res.NotDone = res.Done+m.Done, m.NotDone
 			res.Failures = append(res.Failures, m.Failures...)
-			look()
+			if guard == nil {
+				look()
+			}
 		}
+	}
+	if guard != nil {
+		if lost := guard.Keep(ctx); lost != nil {
+			return "", strings.TrimSpace(out.String()), false, lost
+		}
+		look() // over a connection that is known to work
 	}
 	s.keep(d.ID, t, diff, have, err)
 	s.poke()

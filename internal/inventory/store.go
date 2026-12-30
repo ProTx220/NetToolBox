@@ -29,8 +29,11 @@ type Device struct {
 	Driver  string            `json:"driver"`
 	Host    string            `json:"host"`
 	Site    string            `json:"site,omitempty"`
+	Group   string            `json:"group,omitempty"` // within the site
 	Tags    []string          `json:"tags,omitempty"`
 	Note    string            `json:"note,omitempty"`
+	Fields  map[string]string `json:"fields,omitempty"` // the administrator's own, by id
+	Place   *Place            `json:"place,omitempty"`  // only when it does not stand where its site does
 	Config  map[string]any    `json:"config,omitempty"`
 	Secrets map[string]string `json:"secrets,omitempty"` // sealed
 	// Parent is the controller this device is reached through, Ref its name there. Such a device has no
@@ -43,23 +46,26 @@ type Device struct {
 
 // Public is a device as the API shows it: which secrets are set, not their values.
 type Public struct {
-	ID         string         `json:"id"`
-	Name       string         `json:"name"`
-	Driver     string         `json:"driver"`
-	Host       string         `json:"host"`
-	Site       string         `json:"site,omitempty"`
-	Tags       []string       `json:"tags,omitempty"`
-	Note       string         `json:"note,omitempty"`
-	Config     map[string]any `json:"config,omitempty"`
-	SecretsSet []string       `json:"secretsSet"`
-	Parent     string         `json:"parent,omitempty"`
-	CreatedAt  time.Time      `json:"createdAt"`
-	UpdatedAt  time.Time      `json:"updatedAt"`
+	ID         string            `json:"id"`
+	Name       string            `json:"name"`
+	Driver     string            `json:"driver"`
+	Host       string            `json:"host"`
+	Site       string            `json:"site,omitempty"`
+	Group      string            `json:"group,omitempty"`
+	Tags       []string          `json:"tags,omitempty"`
+	Note       string            `json:"note,omitempty"`
+	Fields     map[string]string `json:"fields,omitempty"`
+	Place      *Place            `json:"place,omitempty"`
+	Config     map[string]any    `json:"config,omitempty"`
+	SecretsSet []string          `json:"secretsSet"`
+	Parent     string            `json:"parent,omitempty"`
+	CreatedAt  time.Time         `json:"createdAt"`
+	UpdatedAt  time.Time         `json:"updatedAt"`
 }
 
 func (d Device) Public() Public {
-	p := Public{ID: d.ID, Name: d.Name, Driver: d.Driver, Host: d.Host, Site: d.Site, Tags: d.Tags, Note: d.Note,
-		Config: d.Config, SecretsSet: []string{}, Parent: d.Parent, CreatedAt: d.CreatedAt, UpdatedAt: d.UpdatedAt}
+	p := Public{ID: d.ID, Name: d.Name, Driver: d.Driver, Host: d.Host, Site: d.Site, Group: d.Group, Tags: d.Tags, Note: d.Note,
+		Fields: d.Fields, Place: d.Place, Config: d.Config, SecretsSet: []string{}, Parent: d.Parent, CreatedAt: d.CreatedAt, UpdatedAt: d.UpdatedAt}
 	for k := range d.Secrets {
 		p.SecretsSet = append(p.SecretsSet, k)
 	}
@@ -67,15 +73,18 @@ func (d Device) Public() Public {
 	return p
 }
 
-// Input creates or changes a device. In an update, a secret key that is absent keeps its value,
+// Input creates or changes a device. In an update, a secret, a field or a place that is absent keeps its value,
 // and an empty value removes it.
 type Input struct {
 	Name    string            `json:"name"`
 	Driver  string            `json:"driver"`
 	Host    string            `json:"host"`
 	Site    string            `json:"site"`
+	Group   string            `json:"group"`
 	Tags    []string          `json:"tags"`
 	Note    string            `json:"note"`
+	Fields  map[string]string `json:"fields"`
+	Place   *string           `json:"place"` // "50.4501, 30.5234"
 	Config  map[string]any    `json:"config"`
 	Secrets map[string]string `json:"secrets"`
 }
@@ -87,6 +96,8 @@ type Store struct {
 	path    string
 	box     *secrets.Box
 	devices []Device
+	fields  []Field
+	places  map[string]Place // of the sites
 }
 
 func Open(dataDir string, box *secrets.Box) (*Store, error) {
@@ -99,12 +110,14 @@ func Open(dataDir string, box *secrets.Box) (*Store, error) {
 		return nil, err
 	}
 	var file struct {
-		Devices []Device `json:"devices"`
+		Devices []Device         `json:"devices"`
+		Fields  []Field          `json:"fields"`
+		Places  map[string]Place `json:"places"`
 	}
 	if err := json.Unmarshal(b, &file); err != nil {
 		return nil, fmt.Errorf("%s: %w", s.path, err)
 	}
-	s.devices = file.Devices
+	s.devices, s.fields, s.places = file.Devices, file.Fields, file.Places
 	return s, nil
 }
 
@@ -130,12 +143,12 @@ func (s *Store) Create(in Input) (Device, error) {
 	if err != nil {
 		return Device{}, err
 	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	d := Device{ID: id, CreatedAt: time.Now().UTC()}
 	if err := s.apply(&d, in, true); err != nil {
 		return Device{}, err
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	s.devices = append(s.devices, d)
 	return d, s.save()
 }
@@ -219,20 +232,26 @@ type Change struct {
 // Batch makes and changes many devices with one write of the file. A change that is not valid is left
 // out and has its error at the same place in errs. dry: only check, keep nothing.
 func (s *Store) Batch(changes []Change, dry bool) (out []Device, errs []error, err error) {
+	return s.batch(changes, nil, dry)
+}
+
+// batch: at has for each change where the site of its device is, nil when that is not told.
+func (s *Store) batch(changes []Change, at []*Place, dry bool) (out []Device, errs []error, err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	next := slices.Clone(s.devices)
+	places := maps.Clone(s.places)
 	out, errs = make([]Device, len(changes)), make([]error, len(changes))
 	done := 0
 	for i, c := range changes {
 		var d Device
-		at := -1
+		old := -1
 		if c.ID != "" {
-			if at = slices.IndexFunc(next, func(d Device) bool { return d.ID == c.ID }); at < 0 {
+			if old = slices.IndexFunc(next, func(d Device) bool { return d.ID == c.ID }); old < 0 {
 				errs[i] = ErrNotFound
 				continue
 			}
-			d = next[at]
+			d = next[old]
 			d.Secrets = cloneMap(d.Secrets)
 		} else {
 			id, err := newID()
@@ -244,10 +263,16 @@ func (s *Store) Batch(changes []Change, dry bool) (out []Device, errs []error, e
 		if errs[i] = s.apply(&d, c.Input, c.ID == ""); errs[i] != nil {
 			continue
 		}
-		if at >= 0 {
-			next[at] = d
+		if old >= 0 {
+			next[old] = d
 		} else {
 			next = append(next, d)
+		}
+		if at != nil && at[i] != nil {
+			if places == nil {
+				places = map[string]Place{}
+			}
+			places[d.Site] = *at[i]
 		}
 		out[i] = d
 		done++
@@ -255,15 +280,18 @@ func (s *Store) Batch(changes []Change, dry bool) (out []Device, errs []error, e
 	if dry || done == 0 {
 		return out, errs, nil
 	}
-	return out, errs, s.commit(next)
+	return out, errs, s.commitAll(next, s.fields, places)
 }
 
-// Labels changes the site and tags of many devices. Site nil leaves the site; "" clears it.
+// Labels changes where many devices belong and what is written about them. Site and Group nil leave it as it is,
+// "" clears it, and so it is with the values of the fields.
 type Labels struct {
-	IDs        []string `json:"ids"`
-	Site       *string  `json:"site"`
-	AddTags    []string `json:"addTags"`
-	RemoveTags []string `json:"removeTags"`
+	IDs        []string          `json:"ids"`
+	Site       *string           `json:"site"`
+	Group      *string           `json:"group"`
+	AddTags    []string          `json:"addTags"`
+	RemoveTags []string          `json:"removeTags"`
+	Fields     map[string]string `json:"fields"`
 }
 
 // Label applies l and returns the devices it names. UpdatedAt stays: it tells sessions to reconnect, and
@@ -281,6 +309,12 @@ func (s *Store) Label(l Labels) ([]Device, error) {
 		d := &next[i]
 		if l.Site != nil {
 			d.Site = strings.TrimSpace(*l.Site)
+		}
+		if l.Group != nil {
+			d.Group = strings.TrimSpace(*l.Group)
+		}
+		if err := s.setFields(d, l.Fields); err != nil {
+			return nil, err
 		}
 		d.Tags = cleanTags(append(slices.Clone(d.Tags), l.AddTags...))
 		d.Tags = slices.DeleteFunc(d.Tags, func(t string) bool {
@@ -307,11 +341,13 @@ func cleanTags(tags []string) []string {
 }
 
 // commit saves a new list and only then uses it: when the disk is full the old one stays.
-func (s *Store) commit(next []Device) error {
-	old := s.devices
-	s.devices = next
+func (s *Store) commit(next []Device) error { return s.commitAll(next, s.fields, s.places) }
+
+func (s *Store) commitAll(devices []Device, fields []Field, places map[string]Place) error {
+	oldDevices, oldFields, oldPlaces := s.devices, s.fields, s.places
+	s.devices, s.fields, s.places = devices, fields, places
 	if err := s.save(); err != nil {
-		s.devices = old
+		s.devices, s.fields, s.places = oldDevices, oldFields, oldPlaces
 		return err
 	}
 	return nil
@@ -370,8 +406,19 @@ func (s *Store) apply(d *Device, in Input, create bool) error {
 	d.Driver = in.Driver
 	d.Host = strings.TrimSpace(in.Host)
 	d.Site = strings.TrimSpace(in.Site)
+	d.Group = strings.TrimSpace(in.Group)
 	d.Tags = cleanTags(in.Tags)
 	d.Note = in.Note
+	if err := s.setFields(d, in.Fields); err != nil {
+		return err
+	}
+	if in.Place != nil {
+		p, err := ParsePlace(*in.Place)
+		if err != nil {
+			return err
+		}
+		d.Place = p
+	}
 	if d.Host == "" {
 		return errors.New("address is required")
 	}
@@ -443,8 +490,10 @@ func (s *Store) index(id string) int {
 // save writes atomically: a crash never leaves a half-written device list.
 func (s *Store) save() error {
 	b, err := json.MarshalIndent(struct {
-		Devices []Device `json:"devices"`
-	}{s.devices}, "", "  ")
+		Devices []Device         `json:"devices"`
+		Fields  []Field          `json:"fields,omitempty"`
+		Places  map[string]Place `json:"places,omitempty"`
+	}{s.devices, s.fields, s.places}, "", "  ")
 	if err != nil {
 		return err
 	}
